@@ -4,7 +4,7 @@ Replace the AngularJS 1.6 app with an Angular 22 app that does everything the le
 
 The spec is the `rewrite-parity` skill (`.claude/skills/rewrite-parity/SKILL.md`). This plan covers how to get there. The fixed legacy app lives on the `legacy-fixes` branch.
 
-**Status (2026-12-10):** Phases 0 and 1 are done and all six decisions are signed off. Next up is Phase 2.
+**Status (2026-12-10):** Phases 0–2 are done and all six decisions are signed off. Next up is Phase 3.
 
 ## Decisions
 
@@ -66,7 +66,7 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
   - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract work without theirs.
   - `@angular/router` and `@angular/forms` were removed, since the app has no routes or forms.
 
-### Phase 2: Data layer
+### Phase 2: Data layer (done)
 - Config (key, base URL, units), API models, `WeatherApi` and `WeatherStore`, including the forecast cache.
 - Unit tests, using `HttpTestingController` for the HTTP ones:
   - 5 per-city requests with the right params, and no `/group`
@@ -75,6 +75,11 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
   - forecast times from UTC `dt`
   - all 18 icon codes
   - the forecast fetched only once per city
+- Result: everything lives in `src/app/weather/`, with 38 tests. A temporary page against the live API loaded all 5 cities and London's forecast. The `WindSpeedPipe` and `weatherIconClass()` are ready for Phase 3. The store already serves the first 5 forecast entries (`selectedForecast`).
+- Findings:
+  - Angular 22 has a `@Service()` decorator for auto-provided services, which replaces `@Injectable({ providedIn: 'root' })`.
+  - `withFetch()` is deprecated because fetch is already the default backend.
+  - The default city's forecast now loads at start, in parallel with current weather. The legacy app waited until the forecast component rendered.
 
 ### Phase 3: UI
 - Build the components bottom-up: `WeatherIcon`, `Clock`, `Header`, `CurrentWeather`, `Forecast`, `CityNav`, then the `App` shell with its splash, error and ready states.

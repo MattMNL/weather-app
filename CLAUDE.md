@@ -21,8 +21,10 @@ Work happens in this worktree (`weather-app-rebuild`). The main checkout (`../we
 - Angular 22 defaults: standalone components, signals, zoneless change detection (no zone.js), `inject()`, built-in control flow (`@if`, `@for`), and 2025 file names without a type suffix (`clock.ts`, `clock.spec.ts`). The selector prefix is `wa` (`wa-clock`), enforced by ESLint.
 - No router, no SSR and no Bootstrap (decisions in `REBUILD.md`).
 - Static files live in `public/` and are served from the site root (`public/assets/img/bg-ams.jpg` → `assets/img/bg-ams.jpg`). Keep asset URLs relative so a sub-path deploy works.
-- All OpenWeatherMap access goes through `WeatherApi`. Never call `/data/2.5/group`: free keys get a 401 there.
-- Tests sit next to the code as `*.spec.ts` (Vitest with TestBed). Test HTTP with `HttpTestingController`.
+- Services use Angular 22's `@Service()`, not `@Injectable({ providedIn: 'root' })`. `provideHttpClient()` needs no `withFetch()`, since fetch is the default.
+- All OpenWeatherMap access goes through `WeatherApi` in `src/app/weather/`. Components read state from `WeatherStore`. Never call `/data/2.5/group`: free keys get a 401 there.
+- Reading `value()` on a failed resource throws, so check `hasValue()` first.
+- Tests sit next to the code as `*.spec.ts` (Vitest with TestBed). Test HTTP with `HttpTestingController`, and call `TestBed.tick()` so resources send their requests. Don't await `ApplicationRef.whenStable()` in a test that leaves requests unanswered: it waits for all of them.
 
 ## Git
 
