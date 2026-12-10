@@ -112,7 +112,7 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
 ## Risks
 
 - **OWM changes what free keys can use.** `/group` already went this way. All API access sits in `WeatherApi`, and failures show on the error screen. `/data/2.5/weather` and `/forecast` work on the committed key (checked 2026-12-10).
-- **The committed key gets revoked.** No new key may be committed, so a replacement would need to be injected at build time.
+- **The committed key gets revoked.** No new key may be committed. A replacement can be passed at build time as `OWM_API_KEY` (`ng build --define`, see `owm-config.ts`), and builds without it fall back to the committed key. Either way, the key ends up readable in the deployed bundle.
 
 ## Out of scope
 

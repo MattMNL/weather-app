@@ -31,5 +31,5 @@ Work happens in this worktree (`weather-app-rebuild`). The main checkout (`../we
 
 - Commit rebuild work to `rebuild`. It merges into `develop` at cutover (`REBUILD.md`, Phase 5). `master` is stale, so don't target it.
 - Commit messages are informal, past tense, with changes separated by commas (e.g. "Created date filter, removed redundant code").
-- The OpenWeatherMap key is committed on purpose. Take it from `git show legacy-fixes:js/factories/weather.factory.js` into the app config. Never commit any new credentials.
+- The OpenWeatherMap key in `src/app/weather/owm-config.ts` is committed on purpose. Never commit any new credentials. To use another key, pass it at build time instead: `npx ng build --define "OWM_API_KEY='<key>'"`, or `npm start -- --define "OWM_API_KEY='<key>'"`. The inner quotes are required. Without a define, the committed key is used.
 - OWM answers 401 "Invalid API key" both for a bad key and for an endpoint the key's plan doesn't include (`/group` on free keys). Test a key against `/weather` before calling it dead.
