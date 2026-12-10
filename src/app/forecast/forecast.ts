@@ -6,7 +6,8 @@ import { WeatherStore } from '../weather/weather-store';
 
 /**
  * The selected city's next 3-hourly forecasts. While they load, a full-width placeholder shows;
- * once they're in, the box shrinks to fit and the entries fade in.
+ * once they're in, the box shrinks to fit and the entries fade in. If they fail, the empty box
+ * shrinks to nothing, as in the legacy app.
  */
 @Component({
   selector: 'wa-forecast',

@@ -11,6 +11,7 @@ Work happens in this worktree (`weather-app-rebuild`). The main checkout (`../we
 ## Commands
 
 - `npm start` (dev server on :4200), `npm run build` (output in `dist/weather-app/browser`), `npm test` (Vitest; runs once without a TTY), `npm run lint` (angular-eslint), `npm run format` / `npm run format:check` (Prettier, `src/` only).
+- Parity check against the legacy app: build both, then `node .claude/skills/rewrite-parity/parity-check.mjs --legacy ../weather-app/index.html --new dist/weather-app/browser --out <dir>`. It exits 1 when what they render differs (details in the `rewrite-parity` skill).
 - `package.json` overrides `sass-embedded` to 1.89.0. Newer versions bundle a Dart Sass binary that needs macOS 14+, and this Mac can't go past macOS 13 (unsupported hardware). Without the override, builds and tests fail with "Dispatcher closed" or `EPIPE`. Keep it when upgrading Angular, and check `npm run build` afterwards. If a future Angular needs a newer Sass API, the fallback is `NG_BUILD_SASS_EMBEDDED=0`, which switches to the slower pure-JS Sass.
 - Node: the default `/usr/local/bin/node` is 26. Angular 22 needs 24.15 or newer, so nvm's 24.13 won't work.
 - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract are unapproved and run from their prebuilt binaries. Leave them that way unless something breaks.

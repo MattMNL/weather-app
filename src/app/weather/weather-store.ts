@@ -51,6 +51,13 @@ export class WeatherStore {
     return resource?.hasValue() ? resource.value()?.list.slice(0, FORECAST_LIMIT) : undefined;
   });
 
+  /** Whether the selected city's forecast is still loading, failed, or is in. */
+  readonly selectedForecastStatus = computed<LoadStatus>(() => {
+    const resource = this.forecasts().get(this.selected().id);
+    if (resource?.status() === 'error') return 'error';
+    return resource?.hasValue() ? 'ready' : 'loading';
+  });
+
   constructor() {
     this.loadForecast(DEFAULT_CITY);
   }

@@ -27,7 +27,7 @@ The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every c
 
 - Splash screen: `.Splash`, a `#3a3e4e` background with `assets/img/grid.svg`. It shows until all 5 current-weather calls resolve. If any fails, the loader is replaced by "The weather couldn't be loaded" and the reason: OWM's status and message, or a connection message when there's no response.
 - Header: the selected city name (the API's `name` field) with a location icon, and a live clock (`date:'medium'`, updated every second).
-- Forecast, left column (`col-sm-8`): the first 5 entries of the 3-hourly forecast. Each entry shows an hour label (`h a`), an icon, and the temperature rounded to a whole number with a °C icon. Entries fade in through the `is-loaded` class.
+- Forecast, left column (`col-sm-8`): the first 5 entries of the 3-hourly forecast. Each entry shows an hour label (`h a`), an icon, and the temperature rounded to a whole number with a °C icon. Entries fade in through the `is-loaded` class. `is-loaded` is also set when the forecast request fails, so the empty box collapses to nothing (no error message), and that city's forecast isn't retried in the session.
 - Current weather, right column (`col-sm-4`): an icon, the temperature (whole number) with a °C icon, and wind speed.
 - Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`.
 - Background: a full-cover photo for the selected city (`assets/img/bg-*.jpg`) with a 0.3s transition. The other photos are preloaded so switching doesn't flicker.
@@ -47,3 +47,20 @@ These were bugs in the original app. They're fixed in the legacy code now, and t
 - All DI is explicit (`$inject`), enforced by `ng-strict-di`.
 - The initial load doesn't use `/data/2.5/group`: OWM answers 401 "Invalid API key" there for free keys, even valid ones (checked 2026-12-10), which left the app on the splash screen.
 - A failed initial load shows an error with the reason instead of an endless loader.
+
+## Parity check script
+
+`parity-check.mjs` (next to this file) runs both apps in headless Chrome against the same mocked OWM responses, with the clock frozen at 2026-12-10 15:42:10 UTC, the Europe/Amsterdam time zone and the en-US locale. Build both apps first, then run from the rebuild checkout:
+
+```sh
+node .claude/skills/rewrite-parity/parity-check.mjs \
+  --legacy ../weather-app/index.html --new dist/weather-app/browser --out <dir> [--only ready,paris]
+```
+
+- Scenarios: ready at 375, 768, 1024 and 1440px; clicking Paris and Stockholm; New York time; switching cities back and forth (forecast cache); loading; forecast loading or failing; a 401; offline.
+- The fixtures cover half-way rounding, a negative that rounds to 0, wind that converts to x.5 km/h, and all 18 icon codes.
+- Per run it compares the visible text, icon classes, selected city, background class, forecast box state and which city photos were downloaded, plus a pixel diff. It lists both apps' OWM requests (flagging any without `https`, `units` or `appid`) and console errors side by side. It writes `report.md`, both screenshots and a diff image (differences in red) to `<dir>`. It exits 1 when content differs.
+- Known noise, so rerun before chasing it:
+  - a few hundredths of a percent on single glyphs is font rasterisation;
+  - up to about 0.6% in the loading scenario is the splash's pulsing dots (`grid.svg` animates), caught at a different moment.
+- Expected difference: the rebuild requests the default city's forecast at start, so error and loading scenarios show one extra `forecast London` request.

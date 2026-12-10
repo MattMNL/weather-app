@@ -88,11 +88,13 @@ describe('WeatherStore', () => {
     it("loads the default city's forecast and keeps the first entries", async () => {
       expect(store.selectedCity()).toBe(london);
       expect(store.selectedForecast()).toBeUndefined();
+      expect(store.selectedForecastStatus()).toBe('loading');
 
       const [req] = forecastRequests(london);
       req.flush(forecastOf(8));
       await settle();
 
+      expect(store.selectedForecastStatus()).toBe('ready');
       const entries = store.selectedForecast();
       expect(entries).toHaveLength(FORECAST_LIMIT);
       expect(entries?.[0].dt).toBe(1796914800);
@@ -128,6 +130,7 @@ describe('WeatherStore', () => {
 
       expect(store.selectedCity()).toBe(berlin);
       expect(store.selectedForecast()).toBeUndefined();
+      expect(store.selectedForecastStatus()).toBe('error');
     });
   });
 });

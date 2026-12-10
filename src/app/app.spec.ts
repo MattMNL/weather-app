@@ -113,6 +113,15 @@ describe('App', () => {
       expect(items[0].querySelector('.Weather__forecast__item__temp')?.textContent).toContain('10');
     });
 
+    it('collapses the empty forecast box when the forecast fails, like the legacy app', async () => {
+      forecastRequest(london).flush(null, { status: 500, statusText: 'Server Error' });
+      await render();
+
+      expect(page.querySelector('.Weather__forecast.is-loaded')).not.toBeNull();
+      expect(page.querySelectorAll('.Weather__forecast__item')).toHaveLength(0);
+      expect(page.querySelector('.Splash')).toBeNull();
+    });
+
     it('lists every city, with the selected one pressed', () => {
       const buttons = page.querySelectorAll('.Weather__navigation__item');
       expect(buttons).toHaveLength(CITIES.length);

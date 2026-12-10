@@ -4,7 +4,7 @@ Replace the AngularJS 1.6 app with an Angular 22 app that does everything the le
 
 The spec is the `rewrite-parity` skill (`.claude/skills/rewrite-parity/SKILL.md`). This plan covers how to get there. The fixed legacy app lives on the `legacy-fixes` branch.
 
-**Status (2026-12-10):** Phases 0–3 are done and all six decisions are signed off. Next up is Phase 4.
+**Status (2026-12-10):** Phases 0–4 are done and all six decisions are signed off. Next up is Phase 5, the cutover.
 
 ## Decisions
 
@@ -98,10 +98,21 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
   - Small motion changes: the background transitions only `background-image`, not `all`, and forecast entries fade in with a keyframe animation that's turned off under `prefers-reduced-motion`.
   - Screenshot tooling for Phase 4: Chrome's `--window-size` can't go narrower than its minimum window, so use DevTools device emulation (`Emulation.setDeviceMetricsOverride`). On this Mac, `--remote-debugging-port` never opens, but `--remote-debugging-pipe` works.
 
-### Phase 4: Parity check
+### Phase 4: Parity check (done)
 - Run the legacy and new apps side by side against the same mocked API responses. Compare headless Chrome screenshots at 375, 1024 and 1440px wide.
 - Go through the skill's checklist line by line, including "Fixed legacy bugs".
 - Do a final check against the live API with the committed key.
+- Result: `.claude/skills/rewrite-parity/parity-check.mjs` runs 10 scenarios at 15 viewport sizes (see the skill). Two final runs both matched the legacy app on every size: the same text, icons, classes, downloaded photos and API requests, and 0.00% pixel difference. The one exception was the loading splash on one run, at 0.56%: its animated dots were caught at a different moment. The only extra request is the known early forecast. The live check matched too, apart from OWM data that changed between the two apps' requests.
+- Checklist:
+  - Data: the same 5 cities, ids, order and backgrounds, London by default. One `/weather` per city at start. Each forecast fetched once per city, including when switching back and forth. Every call uses `https`, `units=metric` and `appid`, and never `/group`.
+  - UI: splash, both error reasons (401 and offline), header and clock format, the forecast (5 entries, labels, rounding, placeholder, fade-in), current weather, navigation and selection, backgrounds with vignette and preload, every breakpoint, and all 18 icons.
+  - Fixed legacy bugs: wind in km/h, UTC forecast times shown in local time (checked in Amsterdam and New York time), https, the vignette, preloading, the full-width placeholder while loading, no `/group`, and the error screen all hold. Two items don't apply to Angular: the per-request params object, since the rebuild builds params per call, and strict DI, which `inject()` replaces.
+  - Rounding is identical, including the edge cases: 11.5 → 12, 2.5 → 3, −1.5 → −2, −2.5 → −3, −0.3 → 0, and 6.25 m/s → 22.5 → 23 km/h. Angular's `DecimalPipe` uses the same rounding and negative-zero rules as AngularJS's `number` filter.
+- Findings:
+  - A failed forecast differed. Legacy sets `is-loaded` on `$resolved`, which is also true after an error, so the empty box collapses. The rebuild kept showing the full-width loading placeholder forever. Fixed: the store now exposes `selectedForecastStatus`, and the box gets `is-loaded` once the request settles either way. The skill now records this behaviour.
+  - Legacy logs "Possibly unhandled rejection" when a forecast fails. The rebuild logs nothing beyond the browser's own failed-request line.
+  - Chrome keeps no resource timing for `file://` pages, so the script tracks photo downloads through DevTools network events.
+  - Fixed waits made the screenshots flaky: when Google Fonts was slow, the legacy page sometimes hadn't bootstrapped yet. The script now waits until fonts are loaded, the DOM is stable and the network is idle.
 
 ### Phase 5: Cutover
 - Rewrite the README to cover what the app is and `npm start`, `npm test` and `npm run build`.

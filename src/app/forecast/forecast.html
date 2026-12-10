@@ -1,5 +1,5 @@
 @let entries = store.selectedForecast();
-<div class="Weather__forecast" [class.is-loaded]="entries">
+<div class="Weather__forecast" [class.is-loaded]="store.selectedForecastStatus() !== 'loading'">
   <ul class="Weather__forecast__list" aria-label="Forecast">
     @for (entry of entries; track entry.dt) {
       @let condition = entry.weather.at(0);
