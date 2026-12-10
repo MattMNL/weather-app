@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" ng-app="bbWeatherApp">
+<html lang="en" ng-app="bbWeatherApp" ng-strict-di>
 
 <head>
   <meta charset="utf-8">
@@ -19,8 +19,13 @@
 <body>
   <!-- Weather app container -->
   <main class="Weather app-container selected-{{vm.selectedLocation.countryCode}}" ng-controller="IndexController as vm">
-    <!--  Splash loader-->
-    <section class="Splash" ng-if="!vm.appHasLoaded"></section>
+    <!--  Splash loader, which shows the reason instead if loading fails -->
+    <section class="Splash" ng-class="{ 'is-error': vm.loadError }" ng-if="!vm.appHasLoaded">
+      <div class="Splash__error">
+        <h2 class="Splash__error__title">The weather couldn't be loaded</h2>
+        <p class="Splash__error__reason">{{vm.loadError}}</p>
+      </div>
+    </section>
 
     <section class="container" ng-if="vm.appHasLoaded">
       <!-- Weather app head -->

@@ -21,18 +21,22 @@
           <wa-clock></wa-clock>
         </h3>
     </header>`,
-    controller: function(LocationService) {
-      var vm = this;
-
-      // Get the currently selected location
-      vm.selectedLocation = LocationService.getSelectedLocation();
-
-      // Register callback for selected location update
-      LocationService.registerLocationUpdate(function(location) {
-        vm.selectedLocation = location;
-      });
-    }
+    controller: AppHeaderController
   };
+
+  AppHeaderController.$inject = ['LocationService'];
+
+  function AppHeaderController(LocationService) {
+    var vm = this;
+
+    // Get the currently selected location
+    vm.selectedLocation = LocationService.getSelectedLocation();
+
+    // Register callback for selected location update
+    LocationService.registerLocationUpdate(function(location) {
+      vm.selectedLocation = location;
+    });
+  }
 
   // Bind this component
   angular.module('bbWeatherApp')

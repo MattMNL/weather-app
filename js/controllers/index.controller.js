@@ -4,9 +4,9 @@
   angular.module('bbWeatherApp')
     .controller('IndexController', IndexController);
 
-  IndexController.$inject = ['LocationService', 'WeatherFactory'];
+  IndexController.$inject = ['$q', 'LocationService', 'WeatherFactory'];
 
-  function IndexController(LocationService, WeatherFactory) {
+  function IndexController($q, LocationService, WeatherFactory) {
     var vm = this;
 
     // Get list of available locations from service
@@ -18,33 +18,35 @@
     // Functions on our view model
     vm.loadWeatherDataForLocations = loadWeatherDataForLocations;
 
-    // Function that loads initial weather data for all locations
+    // Function that loads initial weather data for all locations. It makes one call per
+    // location, since the API's group endpoint isn't available to free API keys.
     function loadWeatherDataForLocations() {
-      var locationIds = '';
-
-      // Construct comma seperated string of IDs to query
-      angular.forEach(vm.locations, function(location) {
-        locationIds += location.id + ',';
+      var requests = vm.locations.map(function(location) {
+        return WeatherFactory.getWeather(location).$promise
+          .then(function(weather) {
+            location.weather = weather;
+          });
       });
 
-      // Remove trailing comma
-      locationIds = locationIds.substring(0, locationIds.length - 1);
-
-      // Get grouped weather info from weather API
-      return WeatherFactory.getWeatherByGroup(locationIds).$promise
-        .then(function(res) {
-          // Apply weather data back to locations by id
-          angular.forEach(res.list, function(weather) {
-            vm.locations.find(function(location) {
-              if (location.id === weather.id) {
-                location.weather = weather;
-              }
-            });
-          });
-
+      return $q.all(requests)
+        .then(function() {
           // Indicate the app has finished loading
           vm.appHasLoaded = true;
+        })
+        .catch(function(res) {
+          // Show why loading failed on the splash screen
+          vm.loadError = describeLoadError(res);
         });
+    }
+
+    // Function that turns a failed API response into a readable reason
+    function describeLoadError(res) {
+      if (!res || res.status <= 0) {
+        return 'OpenWeatherMap could not be reached. Check your internet connection.';
+      }
+
+      var message = res.data && res.data.message;
+      return 'OpenWeatherMap returned ' + res.status + (message ? ': ' + message : '.');
     }
 
     // Register callback for selected location update

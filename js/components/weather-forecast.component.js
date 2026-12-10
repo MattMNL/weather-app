@@ -5,7 +5,7 @@
   var waWeatherForecast = {
     transclude: true,
     bindings: {},
-    template: `<div class="Weather__forecast" ng-class="{ 'is-loaded': $ctrl.selectedLocation.forecast }">
+    template: `<div class="Weather__forecast" ng-class="{ 'is-loaded': $ctrl.selectedLocation.forecast.$resolved }">
         <ul class="list-unstyled">
           <li class="Weather__forecast__item"
               ng-repeat="forecast in $ctrl.selectedLocation.forecast.list | limitTo: $ctrl.limiter track by $index">
@@ -20,34 +20,38 @@
           </li>
         </ul>
     </div>`,
-    controller: function(LocationService, WeatherFactory) {
-      var vm = this;
-
-      // Set a limiter for the forecast request
-      vm.limiter = 5;
-
-      // Get the currently selected location
-      vm.selectedLocation = LocationService.getSelectedLocation();
-
-      // Functions on our view model
-      vm.getWeatherForecast = getWeatherForecast;
-
-      // Function that gets the weather forecast for the selected location
-      function getWeatherForecast(location) {
-        if (!location.forecast) {
-          location.forecast = WeatherFactory.getForecast(location);
-        }
-      }
-
-      // Register callback for selected location update
-      LocationService.registerLocationUpdate(function(location) {
-        vm.selectedLocation = location;
-        getWeatherForecast(vm.selectedLocation);
-      });
-
-      getWeatherForecast(vm.selectedLocation);
-    }
+    controller: WeatherForecastController
   };
+
+  WeatherForecastController.$inject = ['LocationService', 'WeatherFactory'];
+
+  function WeatherForecastController(LocationService, WeatherFactory) {
+    var vm = this;
+
+    // Set a limiter for the forecast request
+    vm.limiter = 5;
+
+    // Get the currently selected location
+    vm.selectedLocation = LocationService.getSelectedLocation();
+
+    // Functions on our view model
+    vm.getWeatherForecast = getWeatherForecast;
+
+    // Function that gets the weather forecast for the selected location
+    function getWeatherForecast(location) {
+      if (!location.forecast) {
+        location.forecast = WeatherFactory.getForecast(location);
+      }
+    }
+
+    // Register callback for selected location update
+    LocationService.registerLocationUpdate(function(location) {
+      vm.selectedLocation = location;
+      getWeatherForecast(vm.selectedLocation);
+    });
+
+    getWeatherForecast(vm.selectedLocation);
+  }
 
   // Bind this component
   angular.module('bbWeatherApp')

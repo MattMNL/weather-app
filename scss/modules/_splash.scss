@@ -9,4 +9,43 @@
   z-index: 10;
 
   background: url('../assets/img/grid.svg') $darkBlue center center no-repeat;
+
+  // Hidden unless loading failed, so it never shows before Angular has compiled it
+  @include e(error) {
+    display: none;
+
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    padding: 0 20px;
+
+    transform: translateY(-50%);
+    text-align: center;
+
+    @include e(title) {
+      margin: 0 0 15px;
+      font-size: 32px;
+      font-weight: 700;
+
+      @include mobile {
+        font-size: 24px;
+      }
+    }
+
+    @include e(reason) {
+      margin: 0 auto;
+      max-width: 600px;
+      color: $light;
+    }
+  }
+
+  // Loading failed: swap the loader for the reason
+  &.is-error {
+    background-image: none;
+
+    .Splash__error {
+      display: block;
+    }
+  }
 }

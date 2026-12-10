@@ -54,12 +54,17 @@
         background-image: url('../assets/img/bg-stockholm.jpg');
     }
 
-    // Preload bg images to prevent flickering
-    &:before {
-      display: none;
-      background-image: url('../assets/img/bg-ams.jpg'),
-                        url('../assets/img/bg-paris.jpg'),
-                        url('../assets/img/bg-berlin.jpg'),
-                        url('../assets/img/bg-stockholm.jpg');
+    // Preload bg images to prevent flickering. Uses :after since :before holds the
+    // vignette, and a rendered 0x0 box since display: none skips the downloads.
+    &:after {
+        content: url('../assets/img/bg-ams.jpg')
+                 url('../assets/img/bg-paris.jpg')
+                 url('../assets/img/bg-berlin.jpg')
+                 url('../assets/img/bg-stockholm.jpg');
+
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
     }
 }

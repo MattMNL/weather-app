@@ -21,32 +21,36 @@
                   <span class="Weather__navigation__item__temp__celsius icon icon-Celsius"></span>
                 </p>
 
-                <p class="Weather__navigation__item__wind">{{location.weather.wind.speed}} km/h</p>
+                <p class="Weather__navigation__item__wind">{{location.weather.wind.speed | windSpeed | number: 0}} km/h</p>
             </li>
         </ul>
     </nav>`,
-    controller: function(LocationService, WeatherFactory) {
-      var vm = this;
-
-      // Get list of available locations from service
-      vm.locations = LocationService.getLocations();
-
-      // Get the currently selected location
-      vm.selectedLocation = LocationService.getSelectedLocation();
-
-      // Functions on our view model
-      vm.toggleLocation = toggleLocation;
-
-      // Function that toggles new selected location
-      function toggleLocation(location) {
-        // Set newly selected location on view model
-        vm.selectedLocation = location;
-
-        // Set newly selected location on service
-        LocationService.setSelectedLocation(location);
-      }
-    }
+    controller: AppNavigationController
   };
+
+  AppNavigationController.$inject = ['LocationService'];
+
+  function AppNavigationController(LocationService) {
+    var vm = this;
+
+    // Get list of available locations from service
+    vm.locations = LocationService.getLocations();
+
+    // Get the currently selected location
+    vm.selectedLocation = LocationService.getSelectedLocation();
+
+    // Functions on our view model
+    vm.toggleLocation = toggleLocation;
+
+    // Function that toggles new selected location
+    function toggleLocation(location) {
+      // Set newly selected location on view model
+      vm.selectedLocation = location;
+
+      // Set newly selected location on service
+      LocationService.setSelectedLocation(location);
+    }
+  }
 
   // Bind this component
   angular.module('bbWeatherApp')

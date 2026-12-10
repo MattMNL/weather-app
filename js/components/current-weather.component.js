@@ -13,21 +13,25 @@
         </p>
 
         <p class="Weather__current__windspeed">
-            <span>{{$ctrl.selectedLocation.weather.wind.speed}}</span> km/h
+            <span>{{$ctrl.selectedLocation.weather.wind.speed | windSpeed | number: 0}}</span> km/h
         </p>
     </div>`,
-    controller: function(LocationService) {
-      var vm = this;
-
-      // Get the currently selected location
-      vm.selectedLocation = LocationService.getSelectedLocation();
-
-      // Register callback for selected location update
-      LocationService.registerLocationUpdate(function(location) {
-        vm.selectedLocation = location;
-      });
-    }
+    controller: CurrentWeatherController
   };
+
+  CurrentWeatherController.$inject = ['LocationService'];
+
+  function CurrentWeatherController(LocationService) {
+    var vm = this;
+
+    // Get the currently selected location
+    vm.selectedLocation = LocationService.getSelectedLocation();
+
+    // Register callback for selected location update
+    LocationService.registerLocationUpdate(function(location) {
+      vm.selectedLocation = location;
+    });
+  }
 
   // Bind this component
   angular.module('bbWeatherApp')
