@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Legacy AngularJS 1.6.4 app (2017): ES5, Gulp 3, Bower, Bootstrap 3, SCSS/BEM. A full rewrite to a modern stack is planned, so don't polish legacy patterns beyond what the task needs. The `rewrite-parity` skill describes what the rewrite must keep.
+Legacy AngularJS 1.6.4 app (2017): ES5, Gulp 3, Bower, Bootstrap 3, SCSS/BEM. A full rewrite to a modern stack is planned, so don't polish legacy patterns beyond what the task needs. The `rewrite-parity` skill describes what the rewrite must keep. The rebuild to Angular 22 happens on the `rebuild` branch and follows `REBUILD.md`.
 
 ## Build
 
 - Setup is `npm install && bower install`. `gulp` (the default task) builds `build/app.min.css` and `build/app.min.js`, serves the repo root with BrowserSync and watches for changes.
-- Gulp 3 crashes on Node 12+ ("primordials" error) and only Node 24 is installed. Until the tooling is upgraded, build with `npm run build` (`scripts/build.mjs`): it does what `gulp sass` and `gulp script` do, running Sass through `npx`, but has no autoprefixer, watcher or server. There are no lockfiles.
+- Gulp 3 crashes on Node 12+ ("primordials" error). The default Node is 26 (`/usr/local/bin/node`), and nvm also has 24.13. Until the tooling is upgraded, build with `npm run build` (`scripts/build.mjs`): it does what `gulp sass` and `gulp script` do, running Sass through `npx`, but has no autoprefixer, watcher or server. There are no lockfiles.
 - Don't `npm install` packages into this project. npm 11 would prune about 300 hand-installed packages that aren't listed in package.json, including `gulp-babel` and its Babel presets.
 - `build/` is gitignored, but `index.html` loads `build/app.min.*`. Nothing renders until a build has run, and changes to `js/`, `scss/` or the key only show after `npm run build`.
 - `gulp image` overwrites `assets/img/` in place.
