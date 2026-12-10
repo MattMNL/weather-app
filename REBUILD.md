@@ -4,9 +4,11 @@ Replace the AngularJS 1.6 app with an Angular 22 app that does everything the le
 
 The spec is the `rewrite-parity` skill (`.claude/skills/rewrite-parity/SKILL.md`). This plan covers how to get there. The fixed legacy app lives on the `legacy-fixes` branch.
 
+**Status (2026-12-10):** Phases 0 and 1 are done and all six decisions are signed off. Next up is Phase 2.
+
 ## Decisions
 
-These need sign-off before Phase 1. Each one has a recommendation.
+Signed off on 2026-12-10.
 
 1. **Drop the `file://` requirement.** Angular builds load as ES module scripts, and browsers won't load those from `file://`. Develop with `ng serve` and deploy the build as static files, for example on GitHub Pages. Keeping `file://` would need a custom post-build step that re-bundles everything into one classic script and gives up lazy loading. It's not worth it.
 2. **Drop Bootstrap 3.** The app only uses its grid (`container`, `row`, `col-*`), `list-unstyled` and text alignment helpers. CSS grid and flexbox replace them.
@@ -49,16 +51,20 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
 
 ### Phase 0: Setup
 - [x] Create the `rebuild` branch off `agentic-setup`, with this plan.
-- [ ] Point npm at `https://registry.npmjs.org/`. `~/.npmrc` currently uses plain `http://`, which lets anyone on the network tamper with installed packages.
-- [ ] Do the work in a worktree: `git worktree add ../weather-app-rebuild rebuild`. It gets its own `node_modules`, so `npm install` can't prune the hand-installed legacy packages in this checkout. Keep this checkout on `legacy-fixes` for side-by-side comparison (`npm run build`, then open `index.html`).
+- [x] Point npm at `https://registry.npmjs.org/`. `~/.npmrc` used plain `http://`, which let anyone on the network tamper with installed packages.
+- [x] Do the work in a worktree: `git worktree add ../weather-app-rebuild rebuild`. It gets its own `node_modules`, so `npm install` can't prune the hand-installed legacy packages in this checkout. Keep this checkout on `legacy-fixes` for side-by-side comparison (`npm run build`, then open `index.html`).
 
-### Phase 1: Scaffold
+### Phase 1: Scaffold (done)
 - Remove the legacy app from the branch: `index.html`, `js/`, `scss/`, `gulpfile.js`, `bower.json`, `.htaccess` and the old `package.json`. Move the assets with `git mv assets public/assets`.
 - Generate the app with `ng new` (SCSS, no routing, no SSR, prefix `wa`) and merge it into the repo root, keeping `README.md`, `CLAUDE.md` and `.claude/`. Then `ng add angular-eslint`, and add `lint` and `format` npm scripts.
 - Update the agentic setup for the new stack:
   - CLAUDE.md: commands, conventions, Node 26, the worktree.
   - Lint hook: run ESLint and Prettier from `node_modules` on `src/**`.
   - Parity skill: point to `legacy-fixes` for the legacy source.
+- Findings:
+  - The embedded Sass binary needs macOS 14+, and this Mac runs 13. The npm scripts set `NG_BUILD_SASS_EMBEDDED=0` to use the pure-JS compiler instead.
+  - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract work without theirs.
+  - `@angular/router` and `@angular/forms` were removed, since the app has no routes or forms.
 
 ### Phase 2: Data layer
 - Config (key, base URL, units), API models, `WeatherApi` and `WeatherStore`, including the forecast cache.

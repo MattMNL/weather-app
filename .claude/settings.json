@@ -6,9 +6,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/eslint-on-edit.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-on-edit.mjs\"",
             "timeout": 60,
-            "statusMessage": "Linting with ESLint..."
+            "statusMessage": "Formatting and linting..."
           }
         ]
       }

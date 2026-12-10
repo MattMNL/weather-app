@@ -5,7 +5,7 @@ description: Reference spec of what the legacy AngularJS weather app does (citie
 
 # Legacy weather app: parity reference
 
-The legacy app lives in `index.html`, `js/` and `scss/`. If those have been removed, look in git history on `develop`. This is the checklist the rewrite has to meet. When in doubt, check the legacy source.
+The legacy app (`index.html`, `js/`, `scss/`) lives on the `legacy-fixes` branch, which the main checkout (`../weather-app`) keeps checked out. Read its files with `git show legacy-fixes:<path>`. To run it, use `npm run build` in the main checkout, then open its `index.html`. This is the checklist the rewrite has to meet. When in doubt, check the legacy source.
 
 ## Data
 
