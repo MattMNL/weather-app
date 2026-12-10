@@ -11,7 +11,7 @@ Work happens in this worktree (`weather-app-rebuild`). The main checkout (`../we
 ## Commands
 
 - `npm start` (dev server on :4200), `npm run build` (output in `dist/weather-app/browser`), `npm test` (Vitest; runs once without a TTY), `npm run lint` (angular-eslint), `npm run format` / `npm run format:check` (Prettier, `src/` only).
-- Use the npm scripts, not bare `ng`. They set `NG_BUILD_SASS_EMBEDDED=0`, because the embedded Sass binary needs macOS 14+ and this Mac runs 13. Without it, builds and tests fail with "Dispatcher closed" or `EPIPE`. Drop the variable once macOS is upgraded.
+- `package.json` overrides `sass-embedded` to 1.89.0. Newer versions bundle a Dart Sass binary that needs macOS 14+, and this Mac can't go past macOS 13 (unsupported hardware). Without the override, builds and tests fail with "Dispatcher closed" or `EPIPE`. Keep it when upgrading Angular, and check `npm run build` afterwards. If a future Angular needs a newer Sass API, the fallback is `NG_BUILD_SASS_EMBEDDED=0`, which switches to the slower pure-JS Sass.
 - Node: the default `/usr/local/bin/node` is 26. Angular 22 needs 24.15 or newer, so nvm's 24.13 won't work.
 - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract are unapproved and run from their prebuilt binaries. Leave them that way unless something breaks.
 - A PostToolUse hook runs Prettier and ESLint on every edited file under `src/` and reports any errors back.

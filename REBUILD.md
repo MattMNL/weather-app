@@ -62,7 +62,7 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
   - Lint hook: run ESLint and Prettier from `node_modules` on `src/**`.
   - Parity skill: point to `legacy-fixes` for the legacy source.
 - Findings:
-  - The embedded Sass binary needs macOS 14+, and this Mac runs 13. The npm scripts set `NG_BUILD_SASS_EMBEDDED=0` to use the pure-JS compiler instead.
+  - Recent `sass-embedded` binaries need macOS 14+, and this Mac can't go past macOS 13. `package.json` overrides `sass-embedded` to 1.89.0, whose binary does run here.
   - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract work without theirs.
   - `@angular/router` and `@angular/forms` were removed, since the app has no routes or forms.
 
