@@ -31,7 +31,7 @@ The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every c
 - Current weather, right column (`col-sm-4`): an icon, the temperature (whole number) with a °C icon, and wind speed.
 - Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`.
 - Background: a full-cover photo for the selected city (`assets/img/bg-*.jpg`) with a 0.3s transition. The other photos are preloaded so switching doesn't flicker.
-- Breakpoints: mobile ≤480px, tablet 481–1198px, desktop ≥1199px. Font: Roboto 300–900 from Google Fonts. Weather icons come from the IcoMoon/Meteocons font in `assets/fonts/`.
+- Breakpoints: mobile ≤480px is the only one the app's own styles use (the `tablet` and `desktop` mixins are defined but never included). Bootstrap 3's grid adds the rest: the 8/4 columns from 768px, and container widths of 750, 970 and 1170px from 768, 992 and 1200px. Font: Roboto 300–900 from Google Fonts. Weather icons come from the IcoMoon/Meteocons font in `assets/fonts/`.
 - Icon mapping, from OWM icon code to icon font class `icon-<name>`:
   01d sun, 01n moon, 02d cloudy, 02n cloud, 03d/03n cloud2, 04d/04n cloudy2, 09d/09n rainy2, 10d/10n rainy, 11d/11n lightning2, 13d/13n snowy3, 50d weather, 50n weather2.
 

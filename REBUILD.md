@@ -4,7 +4,7 @@ Replace the AngularJS 1.6 app with an Angular 22 app that does everything the le
 
 The spec is the `rewrite-parity` skill (`.claude/skills/rewrite-parity/SKILL.md`). This plan covers how to get there. The fixed legacy app lives on the `legacy-fixes` branch.
 
-**Status (2026-12-10):** Phases 0–2 are done and all six decisions are signed off. Next up is Phase 3.
+**Status (2026-12-10):** Phases 0–3 are done and all six decisions are signed off. Next up is Phase 4.
 
 ## Decisions
 
@@ -37,7 +37,7 @@ Signed off on 2026-12-10.
 | `waWeatherIcon` | `WeatherIcon` (OWM icon code to font class, as listed in the skill) |
 | `windSpeed` filter | `windSpeed` pipe: m/s to km/h, whole numbers |
 | `formatDate` filter | Removed. The forecast's `dt` is Unix seconds (UTC), so `dt * 1000` with `DatePipe` `'h a'` can't reintroduce the timezone bug |
-| SCSS partials and Bootstrap | Global `styles.scss` (fonts, body, backgrounds, vignette, breakpoint mixins) plus component styles |
+| SCSS partials and Bootstrap | Global `styles.scss` (base elements, icon font) with partials in `src/styles/` (variables, breakpoint mixins, glyphs), component styles, and `app.scss` for the grid, backgrounds, vignette and splash |
 
 **Data flow**
 - **On start,** load current weather with one `/weather?id=` call per city, 5 in parallel. Never use `/group`, which free keys can't access. Show the splash until all 5 succeed. If any fails, show the error screen with the reason: the HTTP status and OWM's message, or a connection message for status 0.
@@ -81,11 +81,22 @@ Every phase ends with `npm run lint`, `npm test` and `npm run build` passing, an
   - `withFetch()` is deprecated because fetch is already the default backend.
   - The default city's forecast now loads at start, in parallel with current weather. The legacy app waited until the forecast component rendered.
 
-### Phase 3: UI
+### Phase 3: UI (done)
 - Build the components bottom-up: `WeatherIcon`, `Clock`, `Header`, `CurrentWeather`, `Forecast`, `CityNav`, then the `App` shell with its splash, error and ready states.
-- Port the styles. Replace the Bootstrap grid and keep the breakpoints: mobile ≤480px, tablet 481–1198px, desktop ≥1199px.
+- Port the styles. Replace the Bootstrap grid and keep the breakpoints.
 - A few small accessibility fixes beyond parity: city items become `<button>`s with `aria-pressed`, icons get `aria-hidden`, and the error message goes in a `role="alert"` region.
 - Component tests with mocked HTTP.
+- Result: 50 tests. `app.spec.ts` drives the whole UI through `HttpTestingController`: splash, error reason, ready state, forecast placeholder, and switching city. Breaking the nav's click handler fails exactly the switch test. Headless Chrome screenshots against the legacy app (live API, same minute) match at 375, 768, 1024 and 1440px, including after clicking Paris and on the error screen with the API blocked.
+- Findings:
+  - Legacy defines `tablet` and `desktop` mixins but never uses them. The real breakpoints are `mobile` (≤480px) and Bootstrap's: the 8/4 columns from 768px, and container widths of 750, 970 and 1170px from 768, 992 and 1200px. The rebuild ports exactly those.
+  - Between 768 and 1199px the legacy layout breaks: the forecast wraps onto two rows and the big temperature splits from its °C. The rebuild keeps this for parity. It's a candidate to fix after cutover.
+  - The style assets moved from `public/` to `src/assets/`, so the build bundles them with content hashes and relative `./media/` URLs. Only the favicon stays in `public/`. The EOT and SVG font files were dropped, since they only served IE and old iOS.
+  - Bootstrap's clearfix on `.container` also stopped the header's top margin collapsing through it. Without it, a 50px dark band showed above the photo, so `.container` now uses `display: flow-root`.
+  - Angular's `'medium'` date format puts a comma after the year, and AngularJS's didn't. The clock uses `'MMM d, y h:mm:ss a'` to match.
+  - A `<button>` stretched taller than its content centres that content vertically. The nav buttons are top-aligned flex columns to match the legacy list items, and plain blocks on mobile so the margins still collapse.
+  - Valid HTML: the city name is an `h1` (it was a `div` inside an `h2`), the date is a `p`, and the nav buttons use spans in place of `h4` and `p`, with the same box metrics. Temperatures get visually hidden "°C" text.
+  - Small motion changes: the background transitions only `background-image`, not `all`, and forecast entries fade in with a keyframe animation that's turned off under `prefers-reduced-motion`.
+  - Screenshot tooling for Phase 4: Chrome's `--window-size` can't go narrower than its minimum window, so use DevTools device emulation (`Emulation.setDeviceMetricsOverride`). On this Mac, `--remote-debugging-port` never opens, but `--remote-debugging-pipe` works.
 
 ### Phase 4: Parity check
 - Run the legacy and new apps side by side against the same mocked API responses. Compare headless Chrome screenshots at 375, 1024 and 1440px wide.

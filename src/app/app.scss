@@ -1,0 +1,135 @@
+@use 'sass:map';
+@use 'variables' as *;
+@use 'breakpoints' as bp;
+
+$backgrounds: (
+  gb: 'bg-london.jpg',
+  nl: 'bg-ams.jpg',
+  fr: 'bg-paris.jpg',
+  de: 'bg-berlin.jpg',
+  se: 'bg-stockholm.jpg',
+);
+
+.Weather {
+  color: white;
+  text-shadow: $text-shadow;
+}
+
+.app-container {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  background-size: cover;
+  transition: background-image $transition-duration ease-in-out;
+
+  // Vignette over the photo.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 100%);
+  }
+
+  @each $country, $file in $backgrounds {
+    &.selected-#{$country} {
+      background-image: url('../assets/img/#{$file}');
+    }
+  }
+
+  // Preload the other photos so switching cities doesn't flicker. `display: none` would skip
+  // the downloads, so this is a rendered 0×0 box. London is the default, so it loads anyway.
+  &::after {
+    content: url('../assets/img/#{map.get($backgrounds, nl)}')
+      url('../assets/img/#{map.get($backgrounds, fr)}')
+      url('../assets/img/#{map.get($backgrounds, de)}')
+      url('../assets/img/#{map.get($backgrounds, se)}');
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+}
+
+// The layout Bootstrap 3 provided: a fixed-width container and a 12-column row that splits
+// 8/4 from 768px.
+.container {
+  // Contains the header's top margin like Bootstrap's clearfix did. Without it the margin
+  // collapses through and pushes the background photo down.
+  display: flow-root;
+  position: relative;
+  z-index: 2;
+  margin: 0 auto;
+  padding: 0 15px;
+
+  @include bp.columns {
+    width: 750px;
+  }
+
+  @media (min-width: 992px) {
+    width: 970px;
+  }
+
+  @media (min-width: 1200px) {
+    width: 1170px;
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 0 -15px;
+}
+
+.col {
+  width: 100%;
+  padding: 0 15px;
+}
+
+@include bp.columns {
+  .col--forecast {
+    width: calc(100% * 8 / 12);
+  }
+
+  .col--current {
+    width: calc(100% * 4 / 12);
+  }
+}
+
+// Splash: a loader until the weather is in, or the reason loading failed.
+.Splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: url('../assets/img/grid.svg') $dark-blue center center no-repeat;
+
+  &.is-error {
+    background-image: none;
+  }
+}
+
+.Splash__error {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  padding: 0 20px;
+  transform: translateY(-50%);
+  text-align: center;
+}
+
+.Splash__error__title {
+  margin: 0 0 15px;
+  font-size: 32px;
+  font-weight: 700;
+
+  @include bp.mobile {
+    font-size: 24px;
+  }
+}
+
+.Splash__error__reason {
+  max-width: 600px;
+  margin: 0 auto;
+  color: $light;
+}

@@ -1,0 +1,46 @@
+// IcoMoon/Meteocons icon font, with only the glyphs the app uses. Weather codes map to these
+// names in `weather-icons.ts`.
+@font-face {
+  font-family: icomoon;
+  src:
+    url('../assets/fonts/icomoon/icomoon.woff') format('woff'),
+    url('../assets/fonts/icomoon/icomoon.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+$glyphs: (
+  sun: '\e901',
+  moon: '\e902',
+  cloudy: '\e907',
+  cloud: '\e908',
+  weather: '\e909',
+  weather2: '\e90a',
+  cloud2: '\e90d',
+  lightning2: '\e90f',
+  rainy: '\e910',
+  rainy2: '\e911',
+  snowy3: '\e916',
+  cloudy2: '\e918',
+  Celsius: '\e92d',
+  location2: '\e948',
+);
+
+.icon {
+  // !important stops browser extensions from swapping the font.
+  font-family: icomoon !important;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@each $name, $code in $glyphs {
+  .icon-#{$name}::before {
+    content: $code;
+  }
+}

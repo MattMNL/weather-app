@@ -7,30 +7,10 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { CITIES, City } from './cities';
 import { OWM_CONFIG } from './owm-config';
-import { CurrentWeather, Forecast } from './weather-models';
+import { currentWeatherFor, forecastOf } from './weather-fixtures';
 import { FORECAST_LIMIT, WeatherStore } from './weather-store';
 
 const [london, amsterdam, paris, berlin] = CITIES;
-
-function currentWeather(city: City): CurrentWeather {
-  return {
-    id: city.id,
-    name: city.name,
-    main: { temp: 12 },
-    weather: [{ icon: '04d', description: 'broken clouds' }],
-    wind: { speed: 5 },
-  };
-}
-
-function forecast(entries: number): Forecast {
-  return {
-    list: Array.from({ length: entries }, (_, i) => ({
-      dt: 1796914800 + i * 3 * 3600,
-      main: { temp: 10 + i },
-      weather: [{ icon: '01d', description: 'clear sky' }],
-    })),
-  };
-}
 
 describe('WeatherStore', () => {
   let store: WeatherStore;
@@ -47,7 +27,7 @@ describe('WeatherStore', () => {
   const flushWeather = (req: TestRequest) => {
     const city = CITIES.find((c) => `${c.id}` === req.request.params.get('id'));
     if (!city) throw new Error(`Unexpected city id ${req.request.params.get('id')}`);
-    req.flush(currentWeather(city));
+    req.flush(currentWeatherFor(city));
   };
 
   beforeEach(() => {
@@ -110,7 +90,7 @@ describe('WeatherStore', () => {
       expect(store.selectedForecast()).toBeUndefined();
 
       const [req] = forecastRequests(london);
-      req.flush(forecast(8));
+      req.flush(forecastOf(8));
       await settle();
 
       const entries = store.selectedForecast();
@@ -119,14 +99,14 @@ describe('WeatherStore', () => {
     });
 
     it('fetches a forecast the first time a city is selected, and only then', async () => {
-      forecastRequests(london)[0].flush(forecast(8));
+      forecastRequests(london)[0].flush(forecastOf(8));
 
       store.select(amsterdam);
       TestBed.tick();
       expect(store.selectedForecast()).toBeUndefined();
       const amsterdamRequests = forecastRequests(amsterdam);
       expect(amsterdamRequests).toHaveLength(1);
-      amsterdamRequests[0].flush(forecast(6));
+      amsterdamRequests[0].flush(forecastOf(6));
       await settle();
       expect(store.selectedForecast()).toHaveLength(FORECAST_LIMIT);
 

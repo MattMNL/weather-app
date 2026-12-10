@@ -1,0 +1,67 @@
+@use 'variables' as *;
+@use 'breakpoints' as bp;
+
+.Weather__head {
+  margin: 50px 0 35px;
+  text-align: center;
+
+  @include bp.mobile {
+    margin-bottom: 10px;
+  }
+}
+
+// A two-column row: the pin right-aligned, the name left-aligned. From 768px the split moves
+// to 5/12 and 7/12, which puts the name's start at the centre.
+.Weather__head__city {
+  display: flex;
+  margin: 0 -15px 20px;
+  font-size: 56px;
+  font-weight: 900;
+
+  @include bp.mobile {
+    font-size: 42px;
+  }
+}
+
+.Weather__head__city__pin,
+.Weather__head__city__name {
+  padding: 0 15px;
+}
+
+.Weather__head__city__pin {
+  flex: 0 0 calc(100% * 2 / 12);
+  text-align: right;
+
+  @include bp.columns {
+    flex-basis: calc(100% * 5 / 12);
+  }
+
+  .icon {
+    font-size: 90%;
+
+    @include bp.mobile {
+      margin: 0 -20px;
+    }
+  }
+}
+
+.Weather__head__city__name {
+  flex: 0 0 calc(100% * 10 / 12);
+  text-align: left;
+
+  @include bp.columns {
+    flex-basis: calc(100% * 7 / 12);
+  }
+}
+
+.Weather__head__date {
+  margin: 20px 0 10px;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+  color: $light;
+
+  @include bp.mobile {
+    font-size: 22px;
+  }
+}

@@ -1,1 +1,23 @@
-<main class="Weather"></main>
+<main class="Weather app-container" [class]="'selected-' + store.selectedCity().countryCode">
+  @if (store.status() === 'ready') {
+    <div class="container">
+      <wa-header />
+      <div class="row">
+        <div class="col col--forecast"><wa-forecast /></div>
+        <div class="col col--current"><wa-current-weather /></div>
+      </div>
+      <wa-city-nav />
+    </div>
+  } @else {
+    <section class="Splash" [class.is-error]="store.status() === 'error'">
+      @if (store.loadError(); as reason) {
+        <div class="Splash__error" role="alert">
+          <h1 class="Splash__error__title">The weather couldn't be loaded</h1>
+          <p class="Splash__error__reason">{{ reason }}</p>
+        </div>
+      } @else {
+        <p class="visually-hidden" role="status">Loading the weather…</p>
+      }
+    </section>
+  }
+</main>

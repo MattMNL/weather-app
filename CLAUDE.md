@@ -14,17 +14,18 @@ Work happens in this worktree (`weather-app-rebuild`). The main checkout (`../we
 - `package.json` overrides `sass-embedded` to 1.89.0. Newer versions bundle a Dart Sass binary that needs macOS 14+, and this Mac can't go past macOS 13 (unsupported hardware). Without the override, builds and tests fail with "Dispatcher closed" or `EPIPE`. Keep it when upgrading Angular, and check `npm run build` afterwards. If a future Angular needs a newer Sass API, the fallback is `NG_BUILD_SASS_EMBEDDED=0`, which switches to the slower pure-JS Sass.
 - Node: the default `/usr/local/bin/node` is 26. Angular 22 needs 24.15 or newer, so nvm's 24.13 won't work.
 - npm 11 blocks install scripts. esbuild, lmdb and msgpackr-extract are unapproved and run from their prebuilt binaries. Leave them that way unless something breaks.
-- A PostToolUse hook runs Prettier and ESLint on every edited file under `src/` and reports any errors back.
+- A PostToolUse hook runs Prettier and ESLint on every edited file under `src/` and reports any errors back. It only loads when Claude Code starts in this worktree, since the main checkout has no `.claude/` folder. Otherwise run `npm run format:check` yourself.
 
 ## Conventions
 
 - Angular 22 defaults: standalone components, signals, zoneless change detection (no zone.js), `inject()`, built-in control flow (`@if`, `@for`), and 2025 file names without a type suffix (`clock.ts`, `clock.spec.ts`). The selector prefix is `wa` (`wa-clock`), enforced by ESLint.
 - No router, no SSR and no Bootstrap (decisions in `REBUILD.md`).
-- Static files live in `public/` and are served from the site root (`public/assets/img/bg-ams.jpg` → `assets/img/bg-ams.jpg`). Keep asset URLs relative so a sub-path deploy works.
+- Fonts and images used by styles live in `src/assets/`. Reference them with relative `url('../assets/…')`, and the build hashes them into `media/`. `public/` is only for files served as-is from the site root (the favicon). Keep every URL relative so a sub-path deploy works.
+- Shared Sass partials live in `src/styles/` (`@use 'variables'`, `@use 'breakpoints'`). Components keep the legacy BEM class names (`Weather__forecast__item`), which makes the side-by-side parity check easier.
 - Services use Angular 22's `@Service()`, not `@Injectable({ providedIn: 'root' })`. `provideHttpClient()` needs no `withFetch()`, since fetch is the default.
 - All OpenWeatherMap access goes through `WeatherApi` in `src/app/weather/`. Components read state from `WeatherStore`. Never call `/data/2.5/group`: free keys get a 401 there.
 - Reading `value()` on a failed resource throws, so check `hasValue()` first.
-- Tests sit next to the code as `*.spec.ts` (Vitest with TestBed). Test HTTP with `HttpTestingController`, and call `TestBed.tick()` so resources send their requests. Don't await `ApplicationRef.whenStable()` in a test that leaves requests unanswered: it waits for all of them.
+- Tests sit next to the code as `*.spec.ts` (Vitest with TestBed). Test HTTP with `HttpTestingController`, and call `TestBed.tick()` so resources send their requests. Don't await `ApplicationRef.whenStable()` or `fixture.whenStable()` in a test that leaves requests unanswered: they wait for all of them. Wait one macrotask and call `fixture.detectChanges()` instead (see `app.spec.ts`). Use the response builders in `weather-fixtures.ts`. When faking timers, fake only what the code uses (`toFake: ['setInterval', 'clearInterval', 'Date']`), since zoneless change detection runs on real timeouts.
 
 ## Git
 

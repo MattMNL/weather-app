@@ -1,0 +1,16 @@
+@let weather = store.selectedWeather();
+@if (weather) {
+  @let condition = weather.weather.at(0);
+  <div class="Weather__current">
+    <p class="Weather__current__temp">
+      <wa-weather-icon [code]="condition?.icon" [description]="condition?.description" />
+      {{ weather.main.temp | number: '1.0-0' }}
+      <span class="Weather__current__temp__celsius icon icon-Celsius" aria-hidden="true"></span>
+      <span class="visually-hidden">°C</span>
+    </p>
+    <p class="Weather__current__windspeed">
+      <span class="Weather__current__windspeed__value">{{ weather.wind.speed | windSpeed }}</span>
+      km/h
+    </p>
+  </div>
+}
