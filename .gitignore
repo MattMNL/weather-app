@@ -1,63 +1,48 @@
-# Compiled source #
-###################
-*.com
-*.class
-*.dll
-*.exe
-*.o
-*.so
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
-# Design files #
-############
-*.psd
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
 
-# Packages #
-############
-# it's better to unpack these files and commit the raw source
-# git has its own built in compression methods
-*.7z
-*.dmg
-*.gz
-*.iso
-*.jar
-*.rar
-*.tar
-*.zip
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
 
-# Logs and databases #
-######################
-*.log
-*.sql
-*.sqlite
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
 
-# OS generated files #
-######################
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+__screenshots__/
+
+# System files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
-# Ignore sass-cache files #
-######################
-*.sass-cache
-*.sass-cache*
-.sass-cache*
-/.sass-cache*
-
-# Ignore NPM/Gulp stuff #
-######################
-node_modules
-bower_components
-
-# Compiled source code #
-########################
-build
-*.min.css
-*.min.js
-
-# Editor files #
-########################
-.vscode
+# Design source and archives, kept locally only
+*.psd
+*.zip
