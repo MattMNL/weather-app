@@ -25,7 +25,10 @@
     "gulp-uglify": "2.1.2",
     "gulp-util": "3.0.8"
   },
-  "scripts": {},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint": "npx --yes eslint@10 js gulpfile.js"
+  },
   "keywords": [
     "Backbase",
     "Weather",

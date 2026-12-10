@@ -11,10 +11,7 @@
   var minifyCSS = require('gulp-minify-css'); // CSS minification
   var htmlmin = require('gulp-htmlmin'); // gulp plugin to minify HTML
   var autoprefixer = require('gulp-autoprefixer'); // CSS autoprefixer
-  var rename = require('gulp-rename'); // Package for renaming files
   var concat = require('gulp-concat'); // File concatenation
-  var babel = require('gulp-babel'); // Babel package
-  var uglify = require('gulp-uglify'); // JS uglify package
   var jshint = require('gulp-jshint'); // JSHint package for error logging
   var plumber = require('gulp-plumber'); // Plumber keeps gulp running after CSS/JS errors
   var gutil = require('gulp-util'); // Utility functions for gulp plugins
