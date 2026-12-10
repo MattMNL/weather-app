@@ -1,0 +1,16 @@
+// The original design's mobile breakpoint, plus the 768px breakpoint where Bootstrap 3's
+// `col-sm-*` columns kicked in. The layout still splits into columns there.
+$mobile-max: 480px;
+$columns-min: 768px;
+
+@mixin mobile {
+  @media (max-width: $mobile-max) {
+    @content;
+  }
+}
+
+@mixin columns {
+  @media (min-width: $columns-min) {
+    @content;
+  }
+}

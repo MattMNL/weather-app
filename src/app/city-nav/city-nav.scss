@@ -1,0 +1,128 @@
+@use 'variables' as *;
+@use 'breakpoints' as bp;
+
+// A bar fixed to the bottom of the screen. On mobile it scrolls sideways, two cities at a time.
+.Weather__navigation {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  color: $grey;
+  text-shadow: none;
+
+  @include bp.mobile {
+    position: static;
+    width: 110%;
+    margin-left: -15px;
+    overflow-x: scroll;
+    white-space: nowrap;
+  }
+}
+
+.Weather__navigation__list {
+  display: flex;
+  margin: 0;
+
+  @include bp.mobile {
+    display: block;
+  }
+}
+
+.Weather__navigation__entry {
+  display: flex;
+  flex: 1 1 0;
+
+  @include bp.mobile {
+    display: inline-block;
+    width: 50%;
+    white-space: normal;
+  }
+}
+
+// Buttons centre their content vertically when stretched to the bar's height; a column keeps it
+// at the top like the legacy list items. On mobile nothing stretches, and a block keeps the
+// legacy margin collapsing between the lines.
+.Weather__navigation__item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 5px 25px;
+  border: 0;
+  border-radius: 0;
+  background: white;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: normal;
+  text-align: center;
+  cursor: pointer;
+
+  @include bp.mobile {
+    display: block;
+  }
+
+  &.is-selected {
+    background: none;
+    color: white;
+    text-shadow: $text-shadow;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -6px;
+  }
+
+  .Weather-icon {
+    position: relative;
+    top: 4px;
+    right: 5px;
+    font-size: 125%;
+
+    @include bp.mobile {
+      top: 2px;
+    }
+  }
+}
+
+// These were an h4 and two paragraphs; buttons may only contain inline content, so they're
+// spans with the same box metrics.
+.Weather__navigation__item__city {
+  display: block;
+  margin: 10px 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+
+  @include bp.mobile {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
+
+.Weather__navigation__item__temp {
+  display: block;
+  margin: 0;
+  font-size: 62px;
+
+  @include bp.mobile {
+    margin: 20px 0;
+    font-size: 48px;
+  }
+}
+
+.Weather__navigation__item__temp__celsius {
+  position: relative;
+  top: -9px;
+  margin-left: -25px;
+}
+
+.Weather__navigation__item__wind {
+  display: block;
+  margin: 0 0 10px;
+  text-align: right;
+
+  @include bp.mobile {
+    text-align: center;
+  }
+}

@@ -1,0 +1,66 @@
+---
+name: rewrite-parity
+description: Reference spec of what the legacy AngularJS weather app does (cities, OpenWeatherMap calls, UI features, icon mapping, styling), plus legacy bugs that must not come back, and a script that checks the Angular app against it. Use when changing the app's behaviour or looks, when reviewing such a change, or when checking the app still matches the legacy one.
+---
+
+# Legacy weather app: parity reference
+
+The legacy app (`index.html`, `js/`, `scss/`) lives on the `legacy-fixes` branch, which the main checkout (`../weather-app`) keeps checked out. Read its files with `git show legacy-fixes:<path>`. To run it, use `npm run build` in the main checkout, then open its `index.html`. The Angular rebuild met this checklist at cutover (2026-12-10), and keeps it as its regression spec. A deliberate change in behaviour should update this file too. When in doubt, check the legacy source.
+
+## Data
+
+Cities are hardcoded in `js/services/locations.service.js`. London is selected by default. `countryCode` decides which background is shown.
+
+| City      | OWM city id | countryCode |
+|-----------|-------------|-------------|
+| London    | 2643743     | gb          |
+| Amsterdam | 2759794     | nl          |
+| Paris     | 6455259     | fr          |
+| Berlin    | 2950159     | de          |
+| Stockholm | 2673730     | se          |
+
+The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every call sends `units=metric` and `appid`.
+- `GET /data/2.5/weather?id=<id>` runs once per city on load (5 calls in parallel) and fetches current weather.
+- `GET /data/2.5/forecast?id=<id>` runs the first time a city is selected. The result is cached on that city for the rest of the session.
+
+## UI
+
+- Splash screen: `.Splash`, a `#3a3e4e` background with `assets/img/grid.svg`. It shows until all 5 current-weather calls resolve. If any fails, the loader is replaced by "The weather couldn't be loaded" and the reason: OWM's status and message, or a connection message when there's no response.
+- Header: the selected city name (the API's `name` field) with a location icon, and a live clock (`date:'medium'`, updated every second).
+- Forecast, left column (`col-sm-8`): the first 5 entries of the 3-hourly forecast. Each entry shows an hour label (`h a`), an icon, and the temperature rounded to a whole number with a °C icon. Entries fade in through the `is-loaded` class. `is-loaded` is also set when the forecast request fails, so the empty box collapses to nothing (no error message), and that city's forecast isn't retried in the session.
+- Current weather, right column (`col-sm-4`): an icon, the temperature (whole number) with a °C icon, and wind speed.
+- Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`.
+- Background: a full-cover photo for the selected city (`assets/img/bg-*.jpg`) with a 0.3s transition. The other photos are preloaded so switching doesn't flicker.
+- Breakpoints: mobile ≤480px is the only one the app's own styles use (the `tablet` and `desktop` mixins are defined but never included). Bootstrap 3's grid adds the rest: the 8/4 columns from 768px, and container widths of 750, 970 and 1170px from 768, 992 and 1200px. Font: Roboto 300–900 from Google Fonts. Weather icons come from the IcoMoon/Meteocons font in `assets/fonts/`.
+- Icon mapping, from OWM icon code to icon font class `icon-<name>`:
+  01d sun, 01n moon, 02d cloudy, 02n cloud, 03d/03n cloud2, 04d/04n cloudy2, 09d/09n rainy2, 10d/10n rainy, 11d/11n lightning2, 13d/13n snowy3, 50d weather, 50n weather2.
+
+## Fixed legacy bugs: keep them fixed
+
+These were bugs in the original app. They're fixed in the legacy code now, and the Angular app must not bring them back.
+- Wind: OWM returns m/s with `units=metric`. The UI converts it to km/h (×3.6, whole numbers) through the `windSpeed` filter.
+- Forecast `dt_txt` is UTC. It's parsed with a `Z` suffix, so hour labels show the viewer's local time (same as the clock).
+- The API is called over `https://`, to avoid mixed-content errors on HTTPS hosts.
+- Each request gets its own params object instead of mutating a shared one.
+- The radial vignette (`.app-container:before`) renders. The background preload lives on `:after` as `content: url(...)` on a 0×0 box, because `display: none` skips the downloads.
+- `is-loaded` waits for `forecast.$resolved`, so a full-width placeholder shows while the forecast loads.
+- All DI is explicit (`$inject`), enforced by `ng-strict-di`.
+- The initial load doesn't use `/data/2.5/group`: OWM answers 401 "Invalid API key" there for free keys, even valid ones (checked 2026-12-10), which left the app on the splash screen.
+- A failed initial load shows an error with the reason instead of an endless loader.
+
+## Parity check script
+
+`parity-check.mjs` (next to this file) runs both apps in headless Chrome against the same mocked OWM responses, with the clock frozen at 2026-12-10 15:42:10 UTC, the Europe/Amsterdam time zone and the en-US locale. Build both apps first, then run from the rebuild checkout:
+
+```sh
+node .claude/skills/rewrite-parity/parity-check.mjs \
+  --legacy ../weather-app/index.html --new dist/weather-app/browser --out <dir> [--only ready,paris]
+```
+
+- Scenarios: ready at 375, 768, 1024 and 1440px; clicking Paris and Stockholm; New York time; switching cities back and forth (forecast cache); loading; forecast loading or failing; a 401; offline.
+- The fixtures cover half-way rounding, a negative that rounds to 0, wind that converts to x.5 km/h, and all 18 icon codes.
+- Per run it compares the visible text, icon classes, selected city, background class, forecast box state and which city photos were downloaded, plus a pixel diff. It lists both apps' OWM requests (flagging any without `https`, `units` or `appid`) and console errors side by side. It writes `report.md`, both screenshots and a diff image (differences in red) to `<dir>`. It exits 1 when content differs.
+- Known noise, so rerun before chasing it:
+  - a few hundredths of a percent on single glyphs is font rasterisation;
+  - up to about 0.6% in the loading scenario is the splash's pulsing dots (`grid.svg` animates), caught at a different moment.
+- Expected difference: the rebuild requests the default city's forecast at start, so error and loading scenarios show one extra `forecast London` request.

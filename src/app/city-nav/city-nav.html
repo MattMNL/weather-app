@@ -1,0 +1,34 @@
+<nav class="Weather__navigation" aria-label="Cities">
+  <ul class="Weather__navigation__list">
+    @for (city of store.cities; track city.id) {
+      @let weather = store.currentWeather(city);
+      @let condition = weather?.weather.at(0);
+      @let selected = city === store.selectedCity();
+      <li class="Weather__navigation__entry">
+        <button
+          type="button"
+          class="Weather__navigation__item"
+          [class.is-selected]="selected"
+          [attr.aria-pressed]="selected"
+          (click)="store.select(city)"
+        >
+          <span class="Weather__navigation__item__city">
+            <wa-weather-icon [code]="condition?.icon" [description]="condition?.description" />
+            {{ city.name }}
+          </span>
+          <span class="Weather__navigation__item__temp">
+            {{ weather?.main.temp | number: '1.0-0' }}
+            <span
+              class="Weather__navigation__item__temp__celsius icon icon-Celsius"
+              aria-hidden="true"
+            ></span>
+            <span class="visually-hidden">°C</span>
+          </span>
+          <span class="Weather__navigation__item__wind">
+            {{ weather?.wind.speed | windSpeed }} km/h
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</nav>

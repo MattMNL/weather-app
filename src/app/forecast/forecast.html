@@ -1,0 +1,22 @@
+@let entries = store.selectedForecast();
+<div class="Weather__forecast" [class.is-loaded]="store.selectedForecastStatus() !== 'loading'">
+  <ul class="Weather__forecast__list" aria-label="Forecast">
+    @for (entry of entries; track entry.dt) {
+      @let condition = entry.weather.at(0);
+      <li class="Weather__forecast__item">
+        <time class="Weather__forecast__item__label" [attr.datetime]="time(entry).toISOString()">
+          {{ time(entry) | date: 'h a' }}
+        </time>
+        <wa-weather-icon [code]="condition?.icon" [description]="condition?.description" />
+        <p class="Weather__forecast__item__temp">
+          {{ entry.main.temp | number: '1.0-0' }}
+          <span
+            class="Weather__forecast__item__temp__celsius icon icon-Celsius"
+            aria-hidden="true"
+          ></span>
+          <span class="visually-hidden">°C</span>
+        </p>
+      </li>
+    }
+  </ul>
+</div>
