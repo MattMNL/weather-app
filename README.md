@@ -1,23 +1,28 @@
 # weather-app
-An Angular 1.5+ app that displays weather information for various European cities.
 
-This SPA fully runs in AngularJS version 1.6.4 and employs latest features, such as components.
+Current weather and a 3-hourly forecast for London, Amsterdam, Paris, Berlin and Stockholm, from [OpenWeatherMap](https://openweathermap.org/).
 
-**NOTE**: *this app is required to be run from the file system, so no AJAX required features have been implemented such as Routes or template paths.*
+Live: https://mattmnl.github.io/weather-app/
 
-### Frameworks
-- AngularJS 1.6.4 - https://angularjs.org/
-- AngularJS Resource 1.6.4 - https://docs.angularjs.org/api/ngResource/service/$resource
-- Twitter Bootstrap 3.3.7 - http://getbootstrap.com/
+Built in 2017 with AngularJS 1.6, and rebuilt in Angular 22 with the same look and behaviour. The AngularJS version lives on the `legacy-fixes` branch.
 
-### Tech
-- Gulp - http://gulpjs.com/
-- Bower - https://bower.io/
-- Git - https://git-scm.com/
-- NPM - https://www.npmjs.com/
-- SASS/BEM - http://sass-lang.com/
+## Development
 
-### Assets
-- IcoMoon - https://icomoon.io/
-- Meteocons - http://www.alessioatzeni.com/meteocons/
-- Unsplash - https://unsplash.com/
+Needs Node 24.15+ or 26.
+
+```sh
+npm install
+npm start        # dev server on http://localhost:4200
+npm test         # unit tests (Vitest)
+npm run lint     # ESLint
+npm run format   # Prettier
+npm run build    # production build in dist/weather-app/browser
+```
+
+The OpenWeatherMap key in `src/app/weather/owm-config.ts` is committed on purpose. To use your own, pass it at build time: `npm run build -- --define "OWM_API_KEY='<key>'"` (works with `npm start` too).
+
+Every pull request and push to `develop` is checked (formatting, lint, tests, build) by `.github/workflows/ci.yml`. Pushes to `develop` are also deployed to GitHub Pages, using the `OWM_API_KEY` repository secret if one is set.
+
+## Credits
+
+Weather icons: [Meteocons](https://www.alessioatzeni.com/meteocons/) through [IcoMoon](https://icomoon.io/). Photos: [Unsplash](https://unsplash.com/).

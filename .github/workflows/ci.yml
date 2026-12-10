@@ -1,0 +1,56 @@
+# Checks formatting, lint, tests and the build on every pull request and push to develop.
+# Pushes to develop (and manual runs on it) also deploy the build to GitHub Pages, which needs
+# Settings → Pages → Source set to "GitHub Actions".
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      # Uses the OWM_API_KEY repository secret when one is set. Without it (and on pull requests
+      # from forks) the value is empty and the app falls back to the committed key.
+      - name: Build
+        run: npx ng build --define "OWM_API_KEY='$OWM_API_KEY'"
+        env:
+          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+      - if: github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/weather-app/browser
+
+  deploy:
+    if: github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

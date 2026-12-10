@@ -1,11 +1,11 @@
 ---
 name: rewrite-parity
-description: Reference spec of what the legacy AngularJS weather app does (cities, OpenWeatherMap calls, UI features, icon mapping, styling), plus legacy bugs that must not be carried over. Use when planning, building or reviewing the rewrite, or when checking the new app for feature parity with the old one.
+description: Reference spec of what the legacy AngularJS weather app does (cities, OpenWeatherMap calls, UI features, icon mapping, styling), plus legacy bugs that must not come back, and a script that checks the Angular app against it. Use when changing the app's behaviour or looks, when reviewing such a change, or when checking the app still matches the legacy one.
 ---
 
 # Legacy weather app: parity reference
 
-The legacy app (`index.html`, `js/`, `scss/`) lives on the `legacy-fixes` branch, which the main checkout (`../weather-app`) keeps checked out. Read its files with `git show legacy-fixes:<path>`. To run it, use `npm run build` in the main checkout, then open its `index.html`. This is the checklist the rewrite has to meet. When in doubt, check the legacy source.
+The legacy app (`index.html`, `js/`, `scss/`) lives on the `legacy-fixes` branch, which the main checkout (`../weather-app`) keeps checked out. Read its files with `git show legacy-fixes:<path>`. To run it, use `npm run build` in the main checkout, then open its `index.html`. The Angular rebuild met this checklist at cutover (2026-12-10), and keeps it as its regression spec. A deliberate change in behaviour should update this file too. When in doubt, check the legacy source.
 
 ## Data
 
@@ -37,7 +37,7 @@ The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every c
 
 ## Fixed legacy bugs: keep them fixed
 
-These were bugs in the original app. They're fixed in the legacy code now, and the rewrite must not bring them back.
+These were bugs in the original app. They're fixed in the legacy code now, and the Angular app must not bring them back.
 - Wind: OWM returns m/s with `units=metric`. The UI converts it to km/h (×3.6, whole numbers) through the `windSpeed` filter.
 - Forecast `dt_txt` is UTC. It's parsed with a `Z` suffix, so hour labels show the viewer's local time (same as the clock).
 - The API is called over `https://`, to avoid mixed-content errors on HTTPS hosts.
