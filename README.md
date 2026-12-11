@@ -1,6 +1,6 @@
 # weather-app
 
-Current weather and a 3-hourly forecast for London, Amsterdam, Paris, Berlin and Stockholm, from [OpenWeatherMap](https://openweathermap.org/).
+Current weather and a 3-hourly forecast for London, Amsterdam, Paris, Berlin, Stockholm, Vienna, Seville and Rome, from [OpenWeatherMap](https://openweathermap.org/).
 
 Live: https://mattmnl.github.io/weather-app/
 
@@ -25,4 +25,4 @@ Every pull request and push to `develop` is checked (formatting, lint, tests, bu
 
 ## Credits
 
-Weather icons: [Meteocons](https://www.alessioatzeni.com/meteocons/) through [IcoMoon](https://icomoon.io/). Photos: [Unsplash](https://unsplash.com/).
+Weather icons: [Meteocons](https://www.alessioatzeni.com/meteocons/) through [IcoMoon](https://icomoon.io/). Photos: [Unsplash](https://unsplash.com/), except, from Wikimedia Commons: [Vienna](https://commons.wikimedia.org/wiki/File:Wien_Innenstadt_vom_Ringturm.jpg) by Herbert Ortner ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0)), [Seville](https://commons.wikimedia.org/wiki/File:Seville_(18370564119).jpg) by Luca Nebuloni ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)) and [Rome](https://commons.wikimedia.org/wiki/File:Skyline_of_Rome_from_Castel_Sant%27Angelo_(31677857207).jpg) by Sonse ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)), resized and cropped.

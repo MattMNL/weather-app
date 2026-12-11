@@ -48,7 +48,14 @@ const CURRENT = {
   6455259: { name: 'Paris', temp: 2.5, wind: 0, icon: '50d', description: 'mist' },
   2950159: { name: 'Berlin', temp: -1.5, wind: 4.4, icon: '13d', description: 'snow' },
   2673730: { name: 'Stockholm', temp: -12.49, wind: 13.9, icon: '11d', description: 'thunderstorm' },
+  // Cities only the rebuild has. The comparison leaves them out (see REBUILD_ONLY).
+  2761369: { name: 'Vienna', temp: 3.7, wind: 2.1, icon: '03d', description: 'scattered clouds' },
+  2510911: { name: 'Seville', temp: 17.2, wind: 3.6, icon: '01d', description: 'clear sky' },
+  3169070: { name: 'Rome', temp: 13.8, wind: 1.5, icon: '02d', description: 'few clouds' },
 };
+// Added after cutover, so the legacy app doesn't have them: their nav items, nav icons and
+// photos aren't compared. City name to photo (`bg-<photo>.jpg`).
+const REBUILD_ONLY = { Vienna: 'vienna', Seville: 'seville', Rome: 'rome' };
 const FORECAST_ICONS = {
   2643743: ['01d', '01n', '02d', '02n', '03d', '04d', '04d', '04d'],
   6455259: ['11n', '13n', '50n', '01d', '02d', '02d', '02d', '02d'],
@@ -125,8 +132,10 @@ const FREEZE_DATE = `(() => {
 })();`;
 
 // Reads what a user sees, in both apps' shared BEM class names. Skips hidden and
-// visually-hidden text, so the new app's screen-reader-only "°C" doesn't count.
+// visually-hidden text, so the new app's screen-reader-only "°C" doesn't count. Nav items of
+// rebuild-only cities, and their icons, go in `rebuildOnly` instead, which isn't compared.
 const SNAPSHOT = `(() => {
+  const rebuildOnly = new Set(${JSON.stringify(Object.keys(REBUILD_ONLY))});
   const shown = (el) => el && el.checkVisibility();
   const text = (root) => {
     if (!shown(root)) return null;
@@ -143,6 +152,11 @@ const SNAPSHOT = `(() => {
   const splash = document.querySelector('.Splash');
   const main = document.querySelector('.app-container');
   const forecast = document.querySelector('.Weather__forecast');
+  const isExtra = (item) =>
+    rebuildOnly.has(item.querySelector('.Weather__navigation__item__city')?.textContent.trim());
+  const navItems = all('.Weather__navigation__item');
+  const shared = navItems.filter((item) => !isExtra(item));
+  const extraIcon = (el) => isExtra(el.closest('.Weather__navigation__item') ?? el);
   return {
     background: [...(main?.classList ?? [])].filter((c) => c.startsWith('selected-')).join(' '),
     splash: !shown(splash) ? 'hidden' : splash.classList.contains('is-error') ? 'error' : 'loading',
@@ -153,9 +167,10 @@ const SNAPSHOT = `(() => {
     forecastLoaded: shown(forecast) ? forecast.classList.contains('is-loaded') : null,
     forecastWidth: shown(forecast) ? Math.round(forecast.getBoundingClientRect().width) : null,
     forecast: all('.Weather__forecast__item').map(text),
-    nav: all('.Weather__navigation__item').map(text),
-    selected: all('.Weather__navigation__item').findIndex((el) => el.classList.contains('is-selected')),
-    icons: all('.Weather-icon').map((el) => [...el.classList].filter((c) => c.startsWith('icon-')).join(' ')),
+    nav: shared.map(text),
+    selected: shared.findIndex((el) => el.classList.contains('is-selected')),
+    icons: all('.Weather-icon').filter((el) => !extraIcon(el)).map((el) => [...el.classList].filter((c) => c.startsWith('icon-')).join(' ')),
+    rebuildOnly: { nav: navItems.filter(isExtra).map(text) },
   };
 })()`;
 
@@ -356,7 +371,9 @@ async function run(app, scenario, size) {
     }
 
     const snapshot = (await page('Runtime.evaluate', { expression: SNAPSHOT, returnByValue: true })).result.value;
-    snapshot.photos = [...photos].sort();
+    const extraPhotos = Object.values(REBUILD_ONLY);
+    snapshot.photos = [...photos].filter((p) => !extraPhotos.includes(p)).sort();
+    snapshot.rebuildOnly.photos = [...photos].filter((p) => extraPhotos.includes(p)).sort();
     const shot = await page('Page.captureScreenshot', { format: 'png' });
     const file = path.join(OUT, `${scenario.name}-${width}-${app}.png`);
     writeFileSync(file, Buffer.from(shot.data, 'base64'));
@@ -489,7 +506,7 @@ try {
       const fresh = await run('new', scenario, size);
       const changed = diff(legacy.file, fresh.file, path.join(OUT, `${scenario.name}-${size.split('x')[0]}-diff.png`));
       const fields = Object.keys(legacy.snapshot).filter(
-        (key) => JSON.stringify(legacy.snapshot[key]) !== JSON.stringify(fresh.snapshot[key]),
+        (key) => key !== 'rebuildOnly' && JSON.stringify(legacy.snapshot[key]) !== JSON.stringify(fresh.snapshot[key]),
       );
       mismatches += fields.length;
       const label = `${scenario.name} @ ${size}`;

@@ -1,12 +1,18 @@
 @use 'variables' as *;
 @use 'breakpoints' as bp;
 
-// A bar fixed to the bottom of the screen. On mobile it scrolls sideways, two cities at a time.
+// Narrow enough for eight cities side by side on a 1440px screen with a scrollbar, wide enough
+// for the longest name next to its icon.
+$nav-entry-min-width: 170px;
+
+// A bar fixed to the bottom of the screen. It scrolls sideways when the cities don't fit: on
+// mobile two at a time, elsewhere below about 1360px (eight cities at their minimum width).
 .Weather__navigation {
   position: fixed;
   bottom: 0;
   left: 0;
   width: 100%;
+  overflow-x: auto;
   color: $grey;
   text-shadow: none;
 
@@ -30,7 +36,7 @@
 
 .Weather__navigation__entry {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 $nav-entry-min-width;
 
   @include bp.mobile {
     display: inline-block;
@@ -93,10 +99,10 @@
   font-size: 24px;
   font-weight: 500;
   line-height: 1.1;
+  white-space: nowrap;
 
   @include bp.mobile {
     font-size: 15px;
-    white-space: nowrap;
   }
 }
 
@@ -104,6 +110,7 @@
   display: block;
   margin: 0;
   font-size: 62px;
+  white-space: nowrap;
 
   @include bp.mobile {
     margin: 20px 0;
@@ -121,6 +128,7 @@
   display: block;
   margin: 0 0 10px;
   text-align: right;
+  white-space: nowrap;
 
   @include bp.mobile {
     text-align: center;

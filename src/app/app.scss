@@ -8,6 +8,9 @@ $backgrounds: (
   fr: 'bg-paris.jpg',
   de: 'bg-berlin.jpg',
   se: 'bg-stockholm.jpg',
+  at: 'bg-vienna.jpg',
+  es: 'bg-seville.jpg',
+  it: 'bg-rome.jpg',
 );
 
 .Weather {
@@ -42,7 +45,10 @@ $backgrounds: (
     content: url('../assets/img/#{map.get($backgrounds, nl)}')
       url('../assets/img/#{map.get($backgrounds, fr)}')
       url('../assets/img/#{map.get($backgrounds, de)}')
-      url('../assets/img/#{map.get($backgrounds, se)}');
+      url('../assets/img/#{map.get($backgrounds, se)}')
+      url('../assets/img/#{map.get($backgrounds, at)}')
+      url('../assets/img/#{map.get($backgrounds, es)}')
+      url('../assets/img/#{map.get($backgrounds, it)}');
     position: absolute;
     width: 0;
     height: 0;

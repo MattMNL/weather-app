@@ -19,6 +19,8 @@ Cities are hardcoded in `js/services/locations.service.js`. London is selected b
 | Berlin    | 2950159     | de          |
 | Stockholm | 2673730     | se          |
 
+The rebuild added three cities after cutover (2026-12-11), after Stockholm in the nav: Vienna (2761369, `at`), Seville (2510911, `es`) and Rome (3169070, `it`). OWM names Sevilla "Seville", and the header shows OWM's name, so the city list uses it too. Everything below about the legacy app's "5" cities applies to all 8 in the rebuild.
+
 The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every call sends `units=metric` and `appid`.
 - `GET /data/2.5/weather?id=<id>` runs once per city on load (5 calls in parallel) and fetches current weather.
 - `GET /data/2.5/forecast?id=<id>` runs the first time a city is selected. The result is cached on that city for the rest of the session.
@@ -29,7 +31,7 @@ The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every c
 - Header: the selected city name (the API's `name` field) with a location icon, and a live clock (`date:'medium'`, updated every second).
 - Forecast, left column (`col-sm-8`): the first 5 entries of the 3-hourly forecast. Each entry shows an hour label (`h a`), an icon, and the temperature rounded to a whole number with a °C icon. Entries fade in through the `is-loaded` class. `is-loaded` is also set when the forecast request fails, so the empty box collapses to nothing (no error message), and that city's forecast isn't retried in the session.
 - Current weather, right column (`col-sm-4`): an icon, the temperature (whole number) with a °C icon, and wind speed.
-- Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`.
+- Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`. The rebuild's 8 cities don't fit narrower desktops, so each is at least 170px wide, nothing in them wraps, and the bar scrolls sideways below about 1360px. On mobile it scrolls two at a time, as before.
 - Background: a full-cover photo for the selected city (`assets/img/bg-*.jpg`) with a 0.3s transition. The other photos are preloaded so switching doesn't flicker.
 - Breakpoints: mobile ≤480px is the only one the app's own styles use (the `tablet` and `desktop` mixins are defined but never included). Bootstrap 3's grid adds the rest: the 8/4 columns from 768px, and container widths of 750, 970 and 1170px from 768, 992 and 1200px. Font: Roboto 300–900 from Google Fonts. Weather icons come from the IcoMoon/Meteocons font in `assets/fonts/`.
 - Icon mapping, from OWM icon code to icon font class `icon-<name>`:
@@ -59,6 +61,7 @@ node .claude/skills/rewrite-parity/parity-check.mjs \
 
 - Scenarios: ready at 375, 768, 1024 and 1440px; clicking Paris and Stockholm; New York time; switching cities back and forth (forecast cache); loading; forecast loading or failing; a 401; offline.
 - The fixtures cover half-way rounding, a negative that rounds to 0, wind that converts to x.5 km/h, and all 18 icon codes.
+- Cities only the rebuild has (`REBUILD_ONLY`) get mocked weather too, but their nav items, nav icons and photos are left out of the comparison. The report's ready @ 1440 JSON lists them under `rebuildOnly`. Their extra nav columns make the pixel diff larger wherever the nav bar is on screen: several percent at 768, 1024 and 1440px.
 - Per run it compares the visible text, icon classes, selected city, background class, forecast box state and which city photos were downloaded, plus a pixel diff. It lists both apps' OWM requests (flagging any without `https`, `units` or `appid`) and console errors side by side. It writes `report.md`, both screenshots and a diff image (differences in red) to `<dir>`. It exits 1 when content differs.
 - Known noise, so rerun before chasing it:
   - a few hundredths of a percent on single glyphs is font rasterisation;
