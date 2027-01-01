@@ -15,6 +15,7 @@ export const CITIES: readonly City[] = [
   { id: 2761369, name: 'Vienna', countryCode: 'at' },
   { id: 2510911, name: 'Seville', countryCode: 'es' },
   { id: 3169070, name: 'Rome', countryCode: 'it' },
+  { id: 5128581, name: 'New York', countryCode: 'us' },
 ];
 
 export const DEFAULT_CITY = CITIES[0];

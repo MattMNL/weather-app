@@ -19,7 +19,7 @@ Cities are hardcoded in `js/services/locations.service.js`. London is selected b
 | Berlin    | 2950159     | de          |
 | Stockholm | 2673730     | se          |
 
-The rebuild added three cities after cutover (2026-12-11), after Stockholm in the nav: Vienna (2761369, `at`), Seville (2510911, `es`) and Rome (3169070, `it`). OWM names Sevilla "Seville", and the header shows OWM's name, so the city list uses it too. Everything below about the legacy app's "5" cities applies to all 8 in the rebuild.
+The rebuild added four cities after cutover (2026-12-11), after Stockholm in the nav: Vienna (2761369, `at`), Seville (2510911, `es`), Rome (3169070, `it`) and New York (5128581, `us`). OWM names Sevilla "Seville", and the header shows OWM's name, so the city list uses it too. Everything below about the legacy app's "5" cities applies to all 9 in the rebuild.
 
 The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every call sends `units=metric` and `appid`.
 - `GET /data/2.5/weather?id=<id>` runs once per city on load (5 calls in parallel) and fetches current weather.
@@ -31,7 +31,7 @@ The app uses OpenWeatherMap API 2.5 (`js/factories/weather.factory.js`). Every c
 - Header: the selected city name (the API's `name` field) with a location icon, and a live clock (`date:'medium'`, updated every second).
 - Forecast, left column (`col-sm-8`): the first 5 entries of the 3-hourly forecast. Each entry shows an hour label (`h a`), an icon, and the temperature rounded to a whole number with a °C icon. Entries fade in through the `is-loaded` class. `is-loaded` is also set when the forecast request fails, so the empty box collapses to nothing (no error message), and that city's forecast isn't retried in the session.
 - Current weather, right column (`col-sm-4`): an icon, the temperature (whole number) with a °C icon, and wind speed.
-- Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`. The rebuild's 8 cities don't fit narrower desktops, so each is at least 170px wide, nothing in them wraps, and the bar scrolls sideways below about 1360px. On mobile it scrolls two at a time, as before.
+- Navigation, at the bottom: all 5 cities, each with icon, temperature and wind. Clicking a city selects it, and the selected city gets `is-selected`. The rebuild's 9 cities don't fit narrower desktops, so each is at least 170px wide, nothing in them wraps, and the bar scrolls sideways below about 1360px. On mobile it scrolls two at a time, as before.
 - Background: a full-cover photo for the selected city (`assets/img/bg-*.jpg`) with a 0.3s transition. The other photos are preloaded so switching doesn't flicker.
 - Breakpoints: mobile ≤480px is the only one the app's own styles use (the `tablet` and `desktop` mixins are defined but never included). Bootstrap 3's grid adds the rest: the 8/4 columns from 768px, and container widths of 750, 970 and 1170px from 768, 992 and 1200px. Font: Roboto 300–900 from Google Fonts. Weather icons come from the IcoMoon/Meteocons font in `assets/fonts/`.
 - Icon mapping, from OWM icon code to icon font class `icon-<name>`:

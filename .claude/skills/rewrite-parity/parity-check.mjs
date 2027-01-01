@@ -52,10 +52,11 @@ const CURRENT = {
   2761369: { name: 'Vienna', temp: 3.7, wind: 2.1, icon: '03d', description: 'scattered clouds' },
   2510911: { name: 'Seville', temp: 17.2, wind: 3.6, icon: '01d', description: 'clear sky' },
   3169070: { name: 'Rome', temp: 13.8, wind: 1.5, icon: '02d', description: 'few clouds' },
+  5128581: { name: 'New York', temp: 7.8, wind: 3.1, icon: '01d', description: 'clear sky' },
 };
 // Added after cutover, so the legacy app doesn't have them: their nav items, nav icons and
 // photos aren't compared. City name to photo (`bg-<photo>.jpg`).
-const REBUILD_ONLY = { Vienna: 'vienna', Seville: 'seville', Rome: 'rome' };
+const REBUILD_ONLY = { Vienna: 'vienna', Seville: 'seville', Rome: 'rome', 'New York': 'newyork' };
 const FORECAST_ICONS = {
   2643743: ['01d', '01n', '02d', '02n', '03d', '04d', '04d', '04d'],
   6455259: ['11n', '13n', '50n', '01d', '02d', '02d', '02d', '02d'],
