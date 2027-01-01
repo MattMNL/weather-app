@@ -4,7 +4,7 @@ import { CurrentWeather, Forecast } from './weather-models';
 
 export function currentWeatherFor(
   city: City,
-  { temp = 12, windSpeed = 5, icon = '04d', description = 'broken clouds' } = {},
+  { temp = 12, windSpeed = 5, icon = '04d', description = 'broken clouds', timezone = 3600 } = {},
 ): CurrentWeather {
   return {
     id: city.id,
@@ -12,6 +12,7 @@ export function currentWeatherFor(
     main: { temp },
     weather: [{ icon, description }],
     wind: { speed: windSpeed },
+    timezone,
   };
 }
 

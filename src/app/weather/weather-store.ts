@@ -45,6 +45,12 @@ export class WeatherStore {
 
   readonly selectedWeather = computed(() => this.currentWeather(this.selected()));
 
+  /**
+   * The selected city's offset from UTC in seconds, which is what the clock shows the time in.
+   * 0 (UTC) until the city's weather is in; the header only shows once every city's is.
+   */
+  readonly utcOffsetSeconds = computed(() => this.selectedWeather()?.timezone ?? 0);
+
   /** The selected city's next forecast entries, or undefined while they load (or failed to). */
   readonly selectedForecast = computed<ForecastEntry[] | undefined>(() => {
     const resource = this.forecasts().get(this.selected().id);

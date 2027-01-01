@@ -11,6 +11,7 @@ import { currentWeatherFor, forecastOf } from './weather-fixtures';
 import { FORECAST_LIMIT, WeatherStore } from './weather-store';
 
 const [london, amsterdam, paris, berlin] = CITIES;
+const HOUR = 3600;
 
 describe('WeatherStore', () => {
   let store: WeatherStore;
@@ -24,11 +25,9 @@ describe('WeatherStore', () => {
     http.match(
       (r) => r.url === `${OWM_CONFIG.apiUrl}/forecast` && r.params.get('id') === `${city.id}`,
     );
-  const flushWeather = (req: TestRequest) => {
-    const city = CITIES.find((c) => `${c.id}` === req.request.params.get('id'));
-    if (!city) throw new Error(`Unexpected city id ${req.request.params.get('id')}`);
-    req.flush(currentWeatherFor(city));
-  };
+  const cityOf = (req: TestRequest) =>
+    CITIES.find((c) => `${c.id}` === req.request.params.get('id'))!;
+  const flushWeather = (req: TestRequest) => req.flush(currentWeatherFor(cityOf(req)));
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -58,6 +57,22 @@ describe('WeatherStore', () => {
       expect(store.loadError()).toBeNull();
       expect(store.currentWeather(paris)?.name).toBe('Paris');
       expect(store.selectedWeather()?.name).toBe('London');
+    });
+
+    it("reports the selected city's offset from UTC, which the clock shows the time in", async () => {
+      expect(store.utcOffsetSeconds()).toBe(0); // no weather in yet
+
+      weatherRequests().forEach((req) =>
+        req.flush(
+          currentWeatherFor(cityOf(req), { timezone: cityOf(req) === paris ? -5 * HOUR : HOUR }),
+        ),
+      );
+      await settle();
+
+      expect(store.utcOffsetSeconds()).toBe(HOUR);
+
+      store.select(paris);
+      expect(store.utcOffsetSeconds()).toBe(-5 * HOUR);
     });
 
     it("fails with OWM's reason when one city fails", async () => {

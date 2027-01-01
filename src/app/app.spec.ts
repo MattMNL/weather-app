@@ -10,7 +10,15 @@ import { CITIES, City } from './weather/cities';
 import { OWM_CONFIG } from './weather/owm-config';
 import { currentWeatherFor, forecastOf } from './weather/weather-fixtures';
 
-const [london, , paris] = CITIES;
+const [london, , paris, , , , , , newYork] = CITIES;
+const HOUR = 3600;
+// Every city answers with its own offset, so the clock and the forecast hours can be told apart
+// per city. December offsets, as OWM sends them.
+const OFFSETS = new Map([
+  [london.id, 0],
+  [paris.id, HOUR],
+  [newYork.id, -5 * HOUR],
+]);
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -35,12 +43,23 @@ describe('App', () => {
   /** Answers every city's current weather: 11.6 °C (shown as 12) and 5 m/s (18 km/h). */
   function answerAllWeather() {
     for (const req of weatherRequests()) {
-      req.flush(currentWeatherFor(cityOf(req), { temp: 11.6, windSpeed: 5 }));
+      const city = cityOf(req);
+      req.flush(
+        currentWeatherFor(city, {
+          temp: 11.6,
+          windSpeed: 5,
+          timezone: OFFSETS.get(city.id) ?? HOUR,
+        }),
+      );
     }
   }
 
   const text = (selector: string) =>
     page.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+  const hourLabels = () =>
+    [...page.querySelectorAll('.Weather__forecast__item__label')].map((el) =>
+      el.textContent?.trim(),
+    );
   const navButton = (city: City) =>
     [...page.querySelectorAll<HTMLButtonElement>('.Weather__navigation__item')].find((button) =>
       button.textContent?.includes(city.name),
@@ -86,7 +105,7 @@ describe('App', () => {
       expect(page.querySelector('.Splash')).toBeNull();
       expect(page.querySelector('main')?.classList).toContain('selected-gb');
       expect(text('h1')).toBe('London');
-      expect(page.querySelector('wa-clock time')).not.toBeNull();
+      expect(page.querySelector('wa-clock time')?.getAttribute('title')).toBe('London time');
     });
 
     it('shows the current temperature, condition and wind', () => {
@@ -110,6 +129,8 @@ describe('App', () => {
       expect(items[0].querySelector('time')?.getAttribute('datetime')).toBe(
         '2026-12-10T15:00:00.000Z',
       );
+      // The hours are London's own (UTC in December), not the viewer's.
+      expect(hourLabels()).toEqual(['3 PM', '6 PM', '9 PM', '12 AM', '3 AM']);
       expect(items[0].querySelector('.Weather__forecast__item__temp')?.textContent).toContain('10');
     });
 
@@ -143,6 +164,17 @@ describe('App', () => {
       expect(navButton(paris).getAttribute('aria-pressed')).toBe('true');
       expect(navButton(london).getAttribute('aria-pressed')).toBe('false');
       expect(page.querySelectorAll('.Weather__forecast__item')).toHaveLength(5);
+    });
+
+    it("shows the same forecast hours in the next city's time", async () => {
+      forecastRequest(london).flush(forecastOf(8));
+      navButton(newYork).click();
+      TestBed.tick();
+      forecastRequest(newYork).flush(forecastOf(8));
+      await render();
+
+      expect(page.querySelector('wa-clock time')?.getAttribute('title')).toBe('New York time');
+      expect(hourLabels()).toEqual(['10 AM', '1 PM', '4 PM', '7 PM', '10 PM']);
     });
   });
 });

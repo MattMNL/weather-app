@@ -43,16 +43,16 @@ const NOW = Date.UTC(2026, 11, 10, 15, 42, 10); // the frozen clock
 const FIRST_DT = 1796914800; // 2026-12-10 15:00 UTC, the first forecast entry
 
 const CURRENT = {
-  2643743: { name: 'London', temp: 11.5, wind: 6.25, icon: '04d', description: 'broken clouds' },
-  2759794: { name: 'Amsterdam', temp: -0.3, wind: 9.2, icon: '10n', description: 'light rain' },
-  6455259: { name: 'Paris', temp: 2.5, wind: 0, icon: '50d', description: 'mist' },
-  2950159: { name: 'Berlin', temp: -1.5, wind: 4.4, icon: '13d', description: 'snow' },
-  2673730: { name: 'Stockholm', temp: -12.49, wind: 13.9, icon: '11d', description: 'thunderstorm' },
+  2643743: { name: 'London', temp: 11.5, wind: 6.25, icon: '04d', description: 'broken clouds', timezone: 0 },
+  2759794: { name: 'Amsterdam', temp: -0.3, wind: 9.2, icon: '10n', description: 'light rain', timezone: 3600 },
+  6455259: { name: 'Paris', temp: 2.5, wind: 0, icon: '50d', description: 'mist', timezone: 3600 },
+  2950159: { name: 'Berlin', temp: -1.5, wind: 4.4, icon: '13d', description: 'snow', timezone: 3600 },
+  2673730: { name: 'Stockholm', temp: -12.49, wind: 13.9, icon: '11d', description: 'thunderstorm', timezone: 3600 },
   // Cities only the rebuild has. The comparison leaves them out (see REBUILD_ONLY).
-  2761369: { name: 'Vienna', temp: 3.7, wind: 2.1, icon: '03d', description: 'scattered clouds' },
-  2510911: { name: 'Seville', temp: 17.2, wind: 3.6, icon: '01d', description: 'clear sky' },
-  3169070: { name: 'Rome', temp: 13.8, wind: 1.5, icon: '02d', description: 'few clouds' },
-  5128581: { name: 'New York', temp: 7.8, wind: 3.1, icon: '01d', description: 'clear sky' },
+  2761369: { name: 'Vienna', temp: 3.7, wind: 2.1, icon: '03d', description: 'scattered clouds', timezone: 3600 },
+  2510911: { name: 'Seville', temp: 17.2, wind: 3.6, icon: '01d', description: 'clear sky', timezone: 3600 },
+  3169070: { name: 'Rome', temp: 13.8, wind: 1.5, icon: '02d', description: 'few clouds', timezone: 3600 },
+  5128581: { name: 'New York', temp: 7.8, wind: 3.1, icon: '01d', description: 'clear sky', timezone: -18000 },
 };
 // Added after cutover, so the legacy app doesn't have them: their nav items, nav icons and
 // photos aren't compared. City name to photo (`bg-<photo>.jpg`).
@@ -75,6 +75,8 @@ function currentBody(id) {
     id,
     name: city.name,
     cod: 200,
+    // The rebuild reads this to show the city's own time in its clock.
+    timezone: city.timezone,
   };
 }
 
@@ -135,6 +137,8 @@ const FREEZE_DATE = `(() => {
 // Reads what a user sees, in both apps' shared BEM class names. Skips hidden and
 // visually-hidden text, so the new app's screen-reader-only "°C" doesn't count. Nav items of
 // rebuild-only cities, and their icons, go in `rebuildOnly` instead, which isn't compared.
+// `date` and `forecastLabels` are deliberate differences (see DELIBERATE_DIVERGENCE) and are only
+// reported.
 const SNAPSHOT = `(() => {
   const rebuildOnly = new Set(${JSON.stringify(Object.keys(REBUILD_ONLY))});
   const shown = (el) => el && el.checkVisibility();
@@ -167,13 +171,29 @@ const SNAPSHOT = `(() => {
     current: text(document.querySelector('.Weather__current')),
     forecastLoaded: shown(forecast) ? forecast.classList.contains('is-loaded') : null,
     forecastWidth: shown(forecast) ? Math.round(forecast.getBoundingClientRect().width) : null,
-    forecast: all('.Weather__forecast__item').map(text),
+    forecastTemps: all('.Weather__forecast__item__temp').map(text),
+    forecastLabels: all('.Weather__forecast__item__label').map(text),
     nav: shared.map(text),
     selected: shared.findIndex((el) => el.classList.contains('is-selected')),
     icons: all('.Weather-icon').filter((el) => !extraIcon(el)).map((el) => [...el.classList].filter((c) => c.startsWith('icon-')).join(' ')),
     rebuildOnly: { nav: navItems.filter(isExtra).map(text) },
   };
 })()`;
+
+// Fields the two apps are allowed to differ in. `rebuildOnly` holds the cities the legacy app
+// doesn't have. `date` and `forecastLabels` are times the rebuild renders in the selected city's
+// zone (from OWM's `timezone`) and the legacy app in the viewer's, so they never agree and their
+// pixels differ wherever the clock or the hour labels are on screen.
+const DELIBERATE_DIVERGENCE = new Set(['rebuildOnly', 'date', 'forecastLabels']);
+
+// The same two, for the report: each names a snapshot field and why it differs.
+const REPORTED_DIVERGENCE = [
+  ["date", "the rebuild shows the selected city's time, the legacy app the viewer's"],
+  [
+    "forecastLabels",
+    "the rebuild shows the forecast hours in the city's time, the legacy app in the viewer's",
+  ],
+];
 
 // ---------------------------------------------------------------------------------------------
 // Chrome over the DevTools pipe (remote debugging ports don't open on every machine).
@@ -507,7 +527,9 @@ try {
       const fresh = await run('new', scenario, size);
       const changed = diff(legacy.file, fresh.file, path.join(OUT, `${scenario.name}-${size.split('x')[0]}-diff.png`));
       const fields = Object.keys(legacy.snapshot).filter(
-        (key) => key !== 'rebuildOnly' && JSON.stringify(legacy.snapshot[key]) !== JSON.stringify(fresh.snapshot[key]),
+        (key) =>
+          !DELIBERATE_DIVERGENCE.has(key) &&
+          JSON.stringify(legacy.snapshot[key]) !== JSON.stringify(fresh.snapshot[key]),
       );
       mismatches += fields.length;
       const label = `${scenario.name} @ ${size}`;
@@ -516,6 +538,13 @@ try {
       details.push(`### ${label}\n`);
       for (const key of fields) {
         details.push(`- \`${key}\`\n  - legacy: \`${JSON.stringify(legacy.snapshot[key])}\`\n  - new: \`${JSON.stringify(fresh.snapshot[key])}\``);
+      }
+      for (const [key, why] of REPORTED_DIVERGENCE) {
+        if (legacy.snapshot[key] === undefined && fresh.snapshot[key] === undefined) continue;
+        if (JSON.stringify(legacy.snapshot[key]) === JSON.stringify(fresh.snapshot[key])) continue;
+        details.push(
+          `- \`${key}\` (expected: ${why})\n  - legacy: \`${JSON.stringify(legacy.snapshot[key])}\`\n  - new: \`${JSON.stringify(fresh.snapshot[key])}\``,
+        );
       }
       for (const [app, result] of [['legacy', legacy], ['new', fresh]]) {
         for (const error of result.errors) details.push(`- ${app} console: ${error.split('\n')[0]}`);

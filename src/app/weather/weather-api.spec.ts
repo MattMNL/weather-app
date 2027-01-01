@@ -37,6 +37,7 @@ describe('WeatherApi', () => {
       main: { temp: 11.2 },
       weather: [{ icon: '04d', description: 'broken clouds' }],
       wind: { speed: 10.3 },
+      timezone: 3600,
     };
     req.flush(body);
     await settle();

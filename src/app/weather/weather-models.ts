@@ -14,6 +14,8 @@ export interface CurrentWeather {
   main: { temp: number };
   weather: WeatherCondition[];
   wind: { speed: number };
+  /** The city's offset from UTC in seconds, day saving time included. The clock reads it. */
+  timezone: number;
 }
 
 export interface ForecastEntry {
@@ -31,4 +33,13 @@ export interface Forecast {
 /** When a forecast entry applies. `dt` is UTC, so this never depends on how `dt_txt` is parsed. */
 export function forecastTime(entry: ForecastEntry): Date {
   return new Date(entry.dt * 1000);
+}
+
+/**
+ * The same moment rewritten as if it were UTC, so formatting it with the `UTC` time zone prints
+ * `utcOffsetSeconds` worth of city time. Both the clock and the forecast labels go through this,
+ * since `DatePipe` only takes offsets (`'+0100'`, `'UTC'`), not names like `'Europe/Rome'`.
+ */
+export function cityTime(date: Date, utcOffsetSeconds: number): Date {
+  return new Date(date.getTime() + utcOffsetSeconds * 1000);
 }
