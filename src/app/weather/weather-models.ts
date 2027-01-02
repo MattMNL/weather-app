@@ -30,6 +30,18 @@ export interface Forecast {
   list: ForecastEntry[];
 }
 
+/**
+ * `GET https://api.unsplash.com/search/photos` (not OpenWeatherMap): the app only reads the
+ * first photo's `urls.regular`, a 1080px-wide version that fits the background, and the
+ * photographer for the credit line Unsplash's terms require.
+ */
+export interface UnsplashPhotoSearch {
+  results: {
+    urls: { regular: string };
+    user: { name: string; links: { html: string } };
+  }[];
+}
+
 /** `GET /geo/1.0/direct`: one entry per matching location, for the search bar. */
 export interface GeoLocation {
   name: string;

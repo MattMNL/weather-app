@@ -1,6 +1,6 @@
-// Sample OpenWeatherMap responses for tests.
+// Sample API responses for tests: OpenWeatherMap, plus Unsplash for the background photo.
 import { City } from './cities';
-import { CurrentWeather, Forecast, GeoLocation } from './weather-models';
+import { CurrentWeather, Forecast, GeoLocation, UnsplashPhotoSearch } from './weather-models';
 
 export function currentWeatherFor(
   city: City,
@@ -36,4 +36,13 @@ export function geoLocationFor({
   state,
 }: Partial<GeoLocation> = {}): GeoLocation {
   return { name, country, lat, lon, ...(state === undefined ? {} : { state }) };
+}
+
+/** An Unsplash search response with one photo and its photographer. */
+export function unsplashPhotoFor({
+  name = 'A Photographer',
+  profile = 'https://unsplash.com/@aphotographer',
+  url = 'https://images.unsplash.com/photo-test',
+} = {}): UnsplashPhotoSearch {
+  return { results: [{ urls: { regular: url }, user: { name, links: { html: profile } } }] };
 }

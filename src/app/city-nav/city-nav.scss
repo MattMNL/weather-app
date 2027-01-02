@@ -25,6 +25,13 @@ $nav-entry-min-width: 170px;
   }
 }
 
+// While a searched place's Unsplash photo is up, the credit bar (in the App shell) occupies the
+// bottom 24px, so lift the nav above it. `:host-context` because the class sits on an ancestor
+// outside this component.
+:host-context(.has-photo) .Weather__navigation {
+  bottom: 24px;
+}
+
 .Weather__navigation__list {
   display: flex;
   margin: 0;

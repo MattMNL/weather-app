@@ -277,6 +277,8 @@ describe('App', () => {
         const main = page.querySelector('main')!;
         expect(main.classList).toContain('selected-dk');
         expect(getComputedStyle(main).backgroundImage).toBe('none');
+        // No Unsplash key in this build, so no photo request either.
+        http.expectNone((r) => r.url.includes('unsplash.com'));
         expect(
           [...page.querySelectorAll('.Weather__navigation__item')].every(
             (button) => button.getAttribute('aria-pressed') === 'false',

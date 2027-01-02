@@ -28,11 +28,17 @@ jobs:
       - run: npm run lint
       - run: npm test
       # Uses the OWM_API_KEY repository secret when one is set. Without it (and on pull requests
-      # from forks) the value is empty and the app falls back to the committed key.
+      # from forks) the value is empty and the app falls back to the committed key. The
+      # UNSPLASH_ACCESS_KEY secret likewise feeds the searched places' background photos; without
+      # it the value is empty and searched places keep the dark background.
       - name: Build
-        run: npx ng build --define "OWM_API_KEY='$OWM_API_KEY'"
+        run: |
+          npx ng build \
+            --define "OWM_API_KEY='$OWM_API_KEY'" \
+            --define "UNSPLASH_ACCESS_KEY='$UNSPLASH_ACCESS_KEY'"
         env:
           OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
       - if: github.ref == 'refs/heads/develop'
         uses: actions/upload-pages-artifact@v5
         with:

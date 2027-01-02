@@ -46,3 +46,6 @@ Thumbs.db
 # Design source and archives, kept locally only
 *.psd
 *.zip
+
+# The Unsplash key for local development, never committed (see `npm run start:key`)
+.unsplash-key

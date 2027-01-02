@@ -3,7 +3,13 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { CITIES, City, DEFAULT_CITY, Place } from './cities';
 import { describeLoadError } from './load-error';
 import { WeatherApi } from './weather-api';
-import { CurrentWeather, Forecast, ForecastEntry, GeoLocation } from './weather-models';
+import {
+  CurrentWeather,
+  Forecast,
+  ForecastEntry,
+  GeoLocation,
+  UnsplashPhotoSearch,
+} from './weather-models';
 
 export type LoadStatus = 'loading' | 'error' | 'ready';
 
@@ -107,6 +113,31 @@ export class WeatherStore {
     return resource?.status() === 'error' ? describeLoadError(resource.error()) : null;
   });
 
+  // Background photo. `photoRef` holds the Unsplash request for the searched place's photo, or
+  // undefined when no photo applies: preset cities use their bundled photo, and a build without
+  // an access key can't fetch one.
+  private readonly photoRef = signal<HttpResourceRef<UnsplashPhotoSearch | undefined> | undefined>(
+    undefined,
+  );
+
+  /** The first photo Unsplash returned, or undefined while loading, on failure or with no hits. */
+  private readonly firstPhoto = computed(() => {
+    const resource = this.photoRef();
+    return resource?.hasValue() ? resource.value()?.results[0] : undefined;
+  });
+
+  /**
+   * The searched place's background photo URL, or undefined. The template puts it inline over the
+   * country photo; undefined means the bundled photo (or the dark background) shows instead.
+   */
+  readonly backgroundUrl = computed(() => this.firstPhoto()?.urls.regular);
+
+  /** The photographer to credit for that photo, or undefined when no photo is up. */
+  readonly backgroundCredit = computed(() => {
+    const photo = this.firstPhoto();
+    return photo ? { name: photo.user.name, url: photo.user.links.html } : undefined;
+  });
+
   constructor() {
     this.loadForecast(DEFAULT_CITY);
   }
@@ -118,6 +149,7 @@ export class WeatherStore {
   /** Selects any place, preset or searched, and loads its weather and forecast if needed. */
   select(place: Place): void {
     this.selected.set(place);
+    this.photoRef.set(undefined);
     this.loadCurrent(place);
     this.loadForecast(place);
   }
@@ -130,6 +162,7 @@ export class WeatherStore {
       lat: location.lat,
       lon: location.lon,
     });
+    this.photoRef.set(this.api.photo(location.name));
   }
 
   /** Starts a geocoding request for `query`, or clears the results when it's too short. */

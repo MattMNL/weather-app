@@ -7,7 +7,13 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { CITIES, City } from './cities';
 import { OWM_CONFIG } from './owm-config';
-import { currentWeatherFor, forecastOf, geoLocationFor } from './weather-fixtures';
+import { UNSPLASH_API_URL, UNSPLASH_KEY } from './unsplash-config';
+import {
+  currentWeatherFor,
+  forecastOf,
+  geoLocationFor,
+  unsplashPhotoFor,
+} from './weather-fixtures';
 import { FORECAST_LIMIT, WeatherStore } from './weather-store';
 
 const [london, amsterdam, paris, berlin] = CITIES;
@@ -31,7 +37,13 @@ describe('WeatherStore', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // A key, so selecting a searched place also asks Unsplash for its background photo. The
+        // no-key fallback is covered end to end in app.spec, where no key is provided.
+        { provide: UNSPLASH_KEY, useValue: 'test-key' },
+      ],
     });
     store = TestBed.inject(WeatherStore);
     http = TestBed.inject(HttpTestingController);
@@ -271,6 +283,82 @@ describe('WeatherStore', () => {
 
       expect(store.status()).toBe('ready');
       expect(store.selectedWeather()).toBeUndefined();
+    });
+  });
+
+  describe('background photo', () => {
+    const photoRequests = () => http.match((r) => r.url === `${UNSPLASH_API_URL}/search/photos`);
+    const photoUrl = 'https://images.unsplash.com/photo-test';
+
+    /** Answers every preset city's weather, so `status` is ready. */
+    const answerAllPresets = async () => {
+      weatherRequests().forEach(flushWeather);
+      await settle();
+    };
+
+    const answerPhoto = (req: TestRequest) => req.flush(unsplashPhotoFor());
+
+    it('loads a photo of the searched place and exposes its URL', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+
+      const [photo] = photoRequests();
+      expect(photo.request.params.get('query')).toBe('Copenhagen');
+      expect(photo.request.params.get('orientation')).toBe('landscape');
+      expect(store.backgroundUrl()).toBeUndefined(); // not in yet
+
+      answerPhoto(photo);
+      await settle();
+      expect(store.backgroundUrl()).toBe(photoUrl);
+      expect(store.backgroundCredit()).toEqual({
+        name: 'A Photographer',
+        url: 'https://unsplash.com/@aphotographer',
+      });
+    });
+
+    it('drops the photo again when a preset city is selected', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      answerPhoto(photoRequests()[0]);
+      await settle();
+      expect(store.backgroundUrl()).toBe(photoUrl);
+
+      store.select(paris);
+      TestBed.tick();
+      await settle();
+      expect(store.selectedCity()).toBe(paris);
+      expect(store.backgroundUrl()).toBeUndefined();
+      expect(store.backgroundCredit()).toBeUndefined();
+    });
+
+    it('keeps the fallback when the photo request fails', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      photoRequests()[0].flush(
+        { errors: ['Rate limited'] },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      await settle();
+
+      expect(store.backgroundUrl()).toBeUndefined();
+    });
+
+    it('keeps the fallback when Unsplash finds no photos', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      photoRequests()[0].flush({ results: [] });
+      await settle();
+
+      // No results is the same as no photo: the bundled photo or the dark background shows.
+      expect(store.backgroundUrl()).toBeUndefined();
     });
   });
 });

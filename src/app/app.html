@@ -1,4 +1,10 @@
-<main class="Weather app-container" [class]="'selected-' + store.selectedCity().countryCode">
+<main
+  class="Weather app-container"
+  [class]="
+    'selected-' + store.selectedCity().countryCode + (store.backgroundUrl() ? ' has-photo' : '')
+  "
+  [style.background-image]="backgroundStyle()"
+>
   @if (store.status() === 'ready') {
     <div class="container">
       <wa-header />
@@ -7,6 +13,14 @@
         <div class="col col--current"><wa-current-weather /></div>
       </div>
       <wa-city-nav />
+      @if (store.backgroundCredit(); as credit) {
+        <p class="Weather__credit">
+          Photo by
+          <a href="{{ credit.url }}" target="_blank" rel="noopener">{{ credit.name }}</a>
+          on
+          <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>
+        </p>
+      }
     </div>
   } @else {
     <section class="Splash" [class.is-error]="store.status() === 'error'">

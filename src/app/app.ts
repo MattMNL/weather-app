@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CityNav } from './city-nav/city-nav';
 import { CurrentWeather } from './current-weather/current-weather';
 import { Forecast } from './forecast/forecast';
@@ -14,4 +14,14 @@ import { WeatherStore } from './weather/weather-store';
 })
 export class App {
   protected readonly store = inject(WeatherStore);
+
+  /**
+   * The searched place's Unsplash photo, inline over the bundled country photo of the
+   * `selected-<country>` class. Null when no photo applies, so the class (or the dark background)
+   * shows instead.
+   */
+  protected readonly backgroundStyle = computed(() => {
+    const url = this.store.backgroundUrl();
+    return url ? `url(${url})` : null;
+  });
 }

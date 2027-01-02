@@ -141,3 +141,33 @@ $backgrounds: (
   margin: 0 auto;
   color: $light;
 }
+
+// Credit for the Unsplash photo of a searched place, only rendered while one is up (Unsplash's
+// terms require it). A thin bar fixed to the bottom of the screen; the nav bar lifts above it
+// while `has-photo` is on the container (see city-nav.scss). On mobile the nav is in flow, so
+// the credit flows after it instead.
+.Weather__credit {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0 15px;
+  font-size: 12px;
+  line-height: 24px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.35);
+
+  a {
+    color: inherit;
+  }
+
+  @include bp.mobile {
+    position: static;
+    height: auto;
+    padding: 8px 15px;
+    line-height: normal;
+  }
+}

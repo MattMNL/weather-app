@@ -4,8 +4,10 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Place } from './cities';
 import { OWM_CONFIG } from './owm-config';
+import { UNSPLASH_API_URL, UNSPLASH_KEY } from './unsplash-config';
 import { WeatherApi } from './weather-api';
 import { CurrentWeather, Forecast, GeoLocation } from './weather-models';
+import { unsplashPhotoFor } from './weather-fixtures';
 
 /** A preset city as a place: preset cities are looked up by their OWM id. */
 const amsterdam: Place = { id: 2759794, name: 'Amsterdam', countryCode: 'nl' };
@@ -19,7 +21,11 @@ describe('WeatherApi', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: UNSPLASH_KEY, useValue: 'test-key' },
+      ],
     });
     api = TestBed.inject(WeatherApi);
     http = TestBed.inject(HttpTestingController);
@@ -109,6 +115,26 @@ describe('WeatherApi', () => {
     req.flush(body);
     await settle();
     expect(results.value()).toEqual(body);
+  });
+
+  it('requests a landscape photo of a searched place from Unsplash', async () => {
+    const photo = api.photo('Copenhagen');
+    TestBed.tick();
+
+    const req = http.expectOne((r) => r.url === `${UNSPLASH_API_URL}/search/photos`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('query')).toBe('Copenhagen');
+    expect(req.request.params.get('per_page')).toBe('1');
+    expect(req.request.params.get('orientation')).toBe('landscape');
+    expect(req.request.headers.get('Authorization')).toBe('Client-ID test-key');
+    // Unsplash isn't OpenWeatherMap: no units, no appid.
+    expect(req.request.params.get('units')).toBeNull();
+    expect(req.request.params.get('appid')).toBeNull();
+
+    const body = unsplashPhotoFor();
+    req.flush(body);
+    await settle();
+    expect(photo?.value()).toEqual(body);
   });
 
   it('gives every request its own params', () => {

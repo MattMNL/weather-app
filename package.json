@@ -4,7 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:key": "ng serve --define \"UNSPLASH_ACCESS_KEY='$(cat .unsplash-key 2>/dev/null)'\"",
     "build": "ng build",
+    "build:key": "ng build --define \"UNSPLASH_ACCESS_KEY='$(cat .unsplash-key 2>/dev/null)'\"",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
