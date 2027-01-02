@@ -6,9 +6,10 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { SEARCH_DEBOUNCE_MS } from './header/location-search';
 import { CITIES, City } from './weather/cities';
 import { OWM_CONFIG } from './weather/owm-config';
-import { currentWeatherFor, forecastOf } from './weather/weather-fixtures';
+import { currentWeatherFor, forecastOf, geoLocationFor } from './weather/weather-fixtures';
 
 const [london, , paris, , , , , , newYork] = CITIES;
 const HOUR = 3600;
@@ -175,6 +176,133 @@ describe('App', () => {
 
       expect(page.querySelector('wa-clock time')?.getAttribute('title')).toBe('New York time');
       expect(hourLabels()).toEqual(['10 AM', '1 PM', '4 PM', '7 PM', '10 PM']);
+    });
+
+    describe('searching for a location', () => {
+      const searchInput = () => page.querySelector<HTMLInputElement>('#location-search')!;
+
+      /** Types into the search bar and waits out PrimeNG's delay, so the query reaches the store. */
+      async function typeQuery(query: string) {
+        searchInput().value = query;
+        searchInput().dispatchEvent(new Event('input'));
+        await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
+        TestBed.tick();
+        await render();
+      }
+
+      const geoRequest = () => http.expectOne((r) => r.url === `${OWM_CONFIG.geoApiUrl}/direct`);
+      const coordinateRequest = (endpoint: 'weather' | 'forecast') =>
+        http.expectOne(
+          (r) => r.url === `${OWM_CONFIG.apiUrl}/${endpoint}` && r.params.get('lat') !== null,
+        );
+      const copenhagen = { id: 2618425, name: 'Copenhagen', countryCode: 'dk' };
+      const result = (index = 0) =>
+        page.querySelectorAll<HTMLElement>('.p-autocomplete-option')[index];
+
+      /** Answers the searched place's weather and forecast, then renders. */
+      async function answerCopenhagen(weather: TestRequest, forecast: TestRequest) {
+        weather.flush(currentWeatherFor(copenhagen));
+        forecast.flush(forecastOf(8));
+        await render();
+      }
+
+      it('does not search for a single character', async () => {
+        await typeQuery('C');
+
+        http.expectNone((r) => r.url.includes('/geo/'));
+        expect(page.querySelector('.p-autocomplete-overlay')).toBeNull();
+      });
+
+      it('searches, and selecting a result loads that location', async () => {
+        await typeQuery('Copen');
+        expect(text('.Weather__head__search__status')).toBe('Searching…');
+
+        geoRequest().flush([geoLocationFor()]);
+        await render();
+
+        expect(page.querySelectorAll('.p-autocomplete-option')).toHaveLength(1);
+        expect(result().textContent?.trim()).toBe('Copenhagen, DK');
+
+        result().click();
+        TestBed.tick();
+        await render();
+
+        // The header names the place straight away, from the geocoding result, and PrimeNG leaves
+        // the picked label in the input.
+        expect(text('h1')).toBe('Copenhagen');
+        expect(searchInput().value).toBe('Copenhagen, DK');
+
+        const weather = coordinateRequest('weather');
+        const forecast = coordinateRequest('forecast');
+        expect(weather.request.params.get('lat')).toBe('55.6761');
+        expect(weather.request.params.get('lon')).toBe('12.5683');
+        await answerCopenhagen(weather, forecast);
+
+        expect(text('h1')).toBe('Copenhagen');
+        expect(page.querySelector('wa-clock time')?.getAttribute('title')).toBe('Copenhagen time');
+        expect(page.querySelectorAll('.Weather__forecast__item')).toHaveLength(5);
+      });
+
+      it('selects the highlighted result with Enter', async () => {
+        await typeQuery('Copen');
+        geoRequest().flush([geoLocationFor()]);
+        await render();
+
+        // PrimeNG switches on event.code (the physical key), not event.key.
+        searchInput().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }),
+        );
+        await render();
+        expect(result()?.classList).toContain('p-focus');
+
+        searchInput().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }),
+        );
+        TestBed.tick();
+        await render();
+
+        expect(text('h1')).toBe('Copenhagen');
+        await answerCopenhagen(coordinateRequest('weather'), coordinateRequest('forecast'));
+        expect(text('h1')).toBe('Copenhagen');
+      });
+
+      it('leaves the nav untouched and falls back to the dark background without a photo', async () => {
+        await typeQuery('Copen');
+        geoRequest().flush([geoLocationFor()]);
+        await render();
+        result().click();
+        TestBed.tick();
+        await answerCopenhagen(coordinateRequest('weather'), coordinateRequest('forecast'));
+
+        const main = page.querySelector('main')!;
+        expect(main.classList).toContain('selected-dk');
+        expect(getComputedStyle(main).backgroundImage).toBe('none');
+        expect(
+          [...page.querySelectorAll('.Weather__navigation__item')].every(
+            (button) => button.getAttribute('aria-pressed') === 'false',
+          ),
+        ).toBe(true);
+      });
+
+      it('shows why a search failed, and tries again on the next query', async () => {
+        await typeQuery('Copen');
+        geoRequest().flush(
+          { cod: 401, message: 'Invalid API key' },
+          { status: 401, statusText: 'Unauthorized' },
+        );
+        await render();
+
+        expect(text('.Weather__head__search__status')).toBe(
+          'OpenWeatherMap returned 401: Invalid API key',
+        );
+
+        await typeQuery('Amsterdam');
+        expect(text('.Weather__head__search__status')).toBe('Searching…');
+        http.expectOne((r) => r.url === `${OWM_CONFIG.geoApiUrl}/direct`).flush([]);
+        await render();
+
+        expect(text('.Weather__head__search__status')).toBe('No locations found');
+      });
     });
   });
 });

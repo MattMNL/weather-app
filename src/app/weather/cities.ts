@@ -1,9 +1,21 @@
-export interface City {
+/**
+ * Somewhere the app can show weather for. The nine preset cities have an OpenWeatherMap city id;
+ * searched places come from the geocoding endpoint and only have coordinates.
+ */
+export interface Place {
+  name: string;
+  /** Picks the background photo. Lowercase ISO country code, for searched places too. */
+  countryCode: string;
+  /** OpenWeatherMap city id. Only the preset cities have one. */
+  id?: number;
+  /** Coordinates, for places without a city id. */
+  lat?: number;
+  lon?: number;
+}
+
+export interface City extends Place {
   /** OpenWeatherMap city id. */
   id: number;
-  name: string;
-  /** Picks the background photo. */
-  countryCode: string;
 }
 
 export const CITIES: readonly City[] = [

@@ -19,6 +19,8 @@ export function resolveApiKey(override: unknown): string {
 /** OpenWeatherMap API settings. */
 export const OWM_CONFIG = {
   apiUrl: 'https://api.openweathermap.org/data/2.5',
+  /** The geocoding API, which sits outside `/data/2.5` and has its own quota. */
+  geoApiUrl: 'https://api.openweathermap.org/geo/1.0',
   apiKey: resolveApiKey(typeof OWM_API_KEY === 'undefined' ? undefined : OWM_API_KEY),
   units: 'metric',
 } as const;

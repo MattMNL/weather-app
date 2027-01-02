@@ -3,7 +3,10 @@
     <span class="Weather__head__city__pin">
       <span class="icon icon-location2" aria-hidden="true"></span>
     </span>
-    <span class="Weather__head__city__name">{{ store.selectedWeather()?.name }}</span>
+    <span class="Weather__head__city__name">{{
+      store.selectedWeather()?.name ?? store.selectedCity().name
+    }}</span>
   </h1>
   <p class="Weather__head__date"><wa-clock /></p>
+  <wa-location-search />
 </header>

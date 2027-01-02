@@ -7,7 +7,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { CITIES, City } from './cities';
 import { OWM_CONFIG } from './owm-config';
-import { currentWeatherFor, forecastOf } from './weather-fixtures';
+import { currentWeatherFor, forecastOf, geoLocationFor } from './weather-fixtures';
 import { FORECAST_LIMIT, WeatherStore } from './weather-store';
 
 const [london, amsterdam, paris, berlin] = CITIES;
@@ -146,6 +146,131 @@ describe('WeatherStore', () => {
       expect(store.selectedCity()).toBe(berlin);
       expect(store.selectedForecast()).toBeUndefined();
       expect(store.selectedForecastStatus()).toBe('error');
+    });
+  });
+
+  describe('search', () => {
+    const geoRequests = () => http.match((r) => r.url === `${OWM_CONFIG.geoApiUrl}/direct`);
+    const coordinateRequests = (endpoint: 'weather' | 'forecast') =>
+      http.match(
+        (r) => r.url === `${OWM_CONFIG.apiUrl}/${endpoint}` && r.params.get('lat') !== null,
+      );
+
+    /** Answers every preset city's weather, so `status` is ready. */
+    const answerAllPresets = async () => {
+      weatherRequests().forEach(flushWeather);
+      await settle();
+    };
+
+    it('does not search for queries shorter than two characters', () => {
+      store.search('A');
+      store.search('  ');
+      TestBed.tick();
+
+      expect(geoRequests()).toHaveLength(0);
+      expect(store.searchStatus()).toBe('idle');
+      expect(store.searchResults()).toEqual([]);
+    });
+
+    it('starts a geocoding request per query and keeps the newest results', async () => {
+      store.search('Copen');
+      TestBed.tick();
+      const [first] = geoRequests();
+      expect(first).toBeDefined();
+      expect(first.request.params.get('q')).toBe('Copen');
+      expect(first.request.params.get('limit')).toBe('5');
+      expect(store.searchStatus()).toBe('loading');
+
+      const copenhagen = geoLocationFor();
+      first.flush([copenhagen]);
+      await settle();
+      expect(store.searchStatus()).toBe('ready');
+      expect(store.searchResults()).toEqual([copenhagen]);
+
+      store.search('Am');
+      TestBed.tick();
+      expect(store.searchStatus()).toBe('loading');
+      const [second] = geoRequests();
+      second.flush([]);
+      await settle();
+      expect(store.searchStatus()).toBe('ready');
+      expect(store.searchResults()).toEqual([]);
+    });
+
+    it('reports why a search failed', async () => {
+      store.search('Copen');
+      TestBed.tick();
+      geoRequests()[0].flush(
+        { cod: 401, message: 'Invalid API key.' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+      await settle();
+
+      expect(store.searchStatus()).toBe('error');
+      expect(store.searchError()).toBe('OpenWeatherMap returned 401: Invalid API key.');
+    });
+
+    it('selecting a result loads its weather and forecast by coordinates', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+
+      const weather = coordinateRequests('weather');
+      expect(weather).toHaveLength(1);
+      expect(weather[0].request.params.get('lat')).toBe('55.6761');
+      expect(weather[0].request.params.get('lon')).toBe('12.5683');
+      expect(weather[0].request.params.get('id')).toBeNull();
+      weather[0].flush(currentWeatherFor({ id: 2618425, name: 'Copenhagen', countryCode: 'dk' }));
+
+      const forecast = coordinateRequests('forecast');
+      expect(forecast).toHaveLength(1);
+      forecast[0].flush(forecastOf(8));
+      await settle();
+
+      expect(store.selectedCity()).toEqual({
+        name: 'Copenhagen',
+        countryCode: 'dk',
+        lat: 55.6761,
+        lon: 12.5683,
+      });
+      expect(store.selectedWeather()?.name).toBe('Copenhagen');
+      expect(store.selectedForecastStatus()).toBe('ready');
+      expect(store.selectedForecast()).toHaveLength(FORECAST_LIMIT);
+    });
+
+    it('does not fetch a searched place twice', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      const [weather] = coordinateRequests('weather');
+      const [forecast] = coordinateRequests('forecast');
+      expect(forecast).toBeDefined();
+      weather.flush(currentWeatherFor({ id: 2618425, name: 'Copenhagen', countryCode: 'dk' }));
+      await settle();
+
+      // Selecting the same place again (a new object, the same coordinates) changes nothing.
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      await settle();
+      expect(coordinateRequests('weather')).toHaveLength(0);
+      expect(coordinateRequests('forecast')).toHaveLength(0);
+    });
+
+    it('keeps the app ready when a searched place fails to load', async () => {
+      await answerAllPresets();
+
+      store.selectLocation(geoLocationFor());
+      TestBed.tick();
+      coordinateRequests('weather')[0].flush(
+        { cod: 401, message: 'Invalid API key.' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+      await settle();
+
+      expect(store.status()).toBe('ready');
+      expect(store.selectedWeather()).toBeUndefined();
     });
   });
 });

@@ -1,0 +1,30 @@
+<div class="Weather__head__search" role="search">
+  <label class="visually-hidden" for="location-search">Search for a location</label>
+  <p-autocomplete
+    inputId="location-search"
+    [suggestions]="store.searchResults()"
+    [optionLabel]="locationLabel"
+    [minQueryLength]="minQueryLength"
+    [delay]="delay"
+    placeholder="Search for a location…"
+    ariaLabel="Search for a location"
+    (completeMethod)="onComplete($event)"
+    (onSelect)="onSelect($event)"
+    (onClear)="store.search('')"
+  >
+    <!-- PrimeNG 22 queries templates by reference name, not via pTemplate. -->
+    <ng-template #empty>
+      @switch (store.searchStatus()) {
+        @case ('loading') {
+          <span class="Weather__head__search__status">Searching…</span>
+        }
+        @case ('error') {
+          <span class="Weather__head__search__status" role="alert">{{ store.searchError() }}</span>
+        }
+        @case ('ready') {
+          <span class="Weather__head__search__status">No locations found</span>
+        }
+      }
+    </ng-template>
+  </p-autocomplete>
+</div>

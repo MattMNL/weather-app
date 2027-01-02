@@ -1,6 +1,6 @@
 // Sample OpenWeatherMap responses for tests.
 import { City } from './cities';
-import { CurrentWeather, Forecast } from './weather-models';
+import { CurrentWeather, Forecast, GeoLocation } from './weather-models';
 
 export function currentWeatherFor(
   city: City,
@@ -25,4 +25,15 @@ export function forecastOf(entries: number): Forecast {
       weather: [{ icon: '01d', description: 'clear sky' }],
     })),
   };
+}
+
+/** A search result as OWM's geocoding endpoint returns it: Copenhagen by default. */
+export function geoLocationFor({
+  name = 'Copenhagen',
+  country = 'DK',
+  lat = 55.6761,
+  lon = 12.5683,
+  state,
+}: Partial<GeoLocation> = {}): GeoLocation {
+  return { name, country, lat, lon, ...(state === undefined ? {} : { state }) };
 }

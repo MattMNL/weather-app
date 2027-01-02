@@ -1,7 +1,8 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injector, Service } from '@angular/core';
+import { Place } from './cities';
 import { OWM_CONFIG } from './owm-config';
-import { CurrentWeather, Forecast } from './weather-models';
+import { CurrentWeather, Forecast, GeoLocation } from './weather-models';
 
 /**
  * All OpenWeatherMap access. Each call returns a resource that starts loading straight away.
@@ -13,21 +14,39 @@ export class WeatherApi {
   // so they're tied to this service's injector.
   private readonly injector = inject(Injector);
 
-  currentWeather(cityId: number): HttpResourceRef<CurrentWeather | undefined> {
-    return this.resource<CurrentWeather>('weather', cityId);
+  currentWeather(place: Place): HttpResourceRef<CurrentWeather | undefined> {
+    return this.resource<CurrentWeather>('weather', place);
   }
 
-  forecast(cityId: number): HttpResourceRef<Forecast | undefined> {
-    return this.resource<Forecast>('forecast', cityId);
+  forecast(place: Place): HttpResourceRef<Forecast | undefined> {
+    return this.resource<Forecast>('forecast', place);
   }
 
-  private resource<T>(endpoint: 'weather' | 'forecast', cityId: number) {
-    return httpResource<T>(
+  /** Location names for the search bar. Preset cities aren't included: they're never searched. */
+  searchLocations(query: string): HttpResourceRef<GeoLocation[] | undefined> {
+    return httpResource<GeoLocation[]>(
       () => ({
-        url: `${OWM_CONFIG.apiUrl}/${endpoint}`,
-        params: { id: cityId, units: OWM_CONFIG.units, appid: OWM_CONFIG.apiKey },
+        url: `${OWM_CONFIG.geoApiUrl}/direct`,
+        params: { q: query, limit: 5, appid: OWM_CONFIG.apiKey },
       }),
       { injector: this.injector },
     );
   }
+
+  private resource<T>(endpoint: 'weather' | 'forecast', place: Place) {
+    return httpResource<T>(
+      () => ({
+        url: `${OWM_CONFIG.apiUrl}/${endpoint}`,
+        params: { ...locationParams(place), units: OWM_CONFIG.units, appid: OWM_CONFIG.apiKey },
+      }),
+      { injector: this.injector },
+    );
+  }
+}
+
+/** Places with a city id are looked up by it; searched places only have coordinates. */
+function locationParams(place: Place): Record<string, string | number> {
+  return place.id !== undefined
+    ? { id: place.id }
+    : { lat: place.lat as number, lon: place.lon as number };
 }

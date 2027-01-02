@@ -30,6 +30,17 @@ export interface Forecast {
   list: ForecastEntry[];
 }
 
+/** `GET /geo/1.0/direct`: one entry per matching location, for the search bar. */
+export interface GeoLocation {
+  name: string;
+  /** State or region, when OWM has one. */
+  state?: string;
+  /** Uppercase ISO 3166-1 alpha-2 country code. */
+  country: string;
+  lat: number;
+  lon: number;
+}
+
 /** When a forecast entry applies. `dt` is UTC, so this never depends on how `dt_txt` is parsed. */
 export function forecastTime(entry: ForecastEntry): Date {
   return new Date(entry.dt * 1000);
